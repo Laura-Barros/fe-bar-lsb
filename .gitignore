@@ -218,3 +218,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# secrets & local config
+.env
+*.pem
+.databrickscfg
+secrets*.json
+
+# Databricks / IDE local state
+.databricks/
+.bundle/
+.vscode/
+.idea/
+
+# data & artifacts (keep synthetic data in the UC Volume, not the repo)
+*.csv
+*.parquet
+mlruns/
