@@ -8,7 +8,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 01 | Raw synthetic dataset | `src/generation/`, `config.yaml` | VERIFIED | E-0102 |
 | 02 | Lakeflow ingest | `src/lakeflow/` | VERIFIED | E-0203 |
 | 02 | Unity Catalog governance | `src/uc/`, row filter | IN_PROGRESS | E-0203, E-0204 |
-| 03 | ML / Gen AI | D2 models, `promo_roi()` | NOT_STARTED | — |
+| 03 | ML / Gen AI | D2 models, `promo_roi()` | VERIFIED | E-0303 |
 | 04 | Lakebase serving | D4 scenarios | NOT_STARTED | — |
 | 05 | Databricks App | Promo Planner | NOT_STARTED | — |
 | 06 | Genie Agent | Space over gold | NOT_STARTED | — |
@@ -28,6 +28,11 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | T-0204 | 11-11 workspace | Pipeline run | PASS 18/18, 0 dropped |
 | T-0205 | 11-11 workspace | D1 v2 vs. truth | PASS 0.112 |
 | T-0206 | — | Row filter, second user | NOT_RUN |
+| T-0301 | 11-12 sandbox | D3 actual ROI v1 vs. truth | FAIL (cannibalization 2.4×) → noise-floor fix |
+| T-0302 | 11-12 sandbox | D3 actual ROI v2 | PASS (0.60×, sign 63%) |
+| T-0303 | 11-12 sandbox | D2 three models on holdout | PASS LightGBM 0.192 / 0.710 |
+| T-0304 | 11-12 sandbox | Saved model reload | PASS identical predictions |
+| T-0305 | 11-12 workspace | Pipeline + training + UC registration | PASS LightGBM 0.202 / 0.706, v1 @champion |
 
 ## Open issues
 | ID | Issue | Next action |
@@ -40,4 +45,5 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S001 (11-09/10, planning):** chose Promo Lift & ROI Copilot for CONA's TPO priority; decided D1–D4. Removed competitor adjustment from D1 (kept as production note).
 - **S002 (11-11, data):** fictional catalog, 157 weeks incl. week 53; first run failed 3 checks, tuned economics, 10/10.
 - **S003 (11-11, Lakeflow + UC):** SQL pipeline with expectations and row filter; sandbox test found a CAST bug; D1 v1 lost to simpler baselines on truth, Laura chose v2; workspace pipeline 18/18 green.
+- **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.

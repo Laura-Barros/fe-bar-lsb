@@ -32,5 +32,28 @@ Share of normal promos profitable by discount band (display-only / ≤15% / 15�
 - **E-0203 (workspace pipeline `promo_copilot_pipeline`, serverless, 2026-11-11):** 18 datasets green, 0 errors/warnings. Rows: bronze/silver/gold sales and `gold_baseline` 244,920; `silver_promo_calendar`, `gold_promo_net_lift` 34,168; `gold_holiday_index` 42. Expectations: 0 rows dropped (promo calendar 4 rules, sales 2 rules). D1 v2 vs. truth (`src/uc/90_evidence_queries.sql`): WAPE 0.112, bias −3.3%; holiday weeks 0.110. Re-run after the refactor: complete.
 - **E-0204 Row filter:** second user mapped to `B_NORTH` sees only Bottler North — PENDING.
 
-## Phase 03–08
+## Phase 03 — ML + ROI (VERIFIED)
+- **E-0301 (sandbox, D3 actual ROI, `src/lakeflow/04_roi.sql`):** first version counted every sister shortfall vs. baseline as cannibalization → 2.4× the true amount, ROI far too low. Revised: subtract the noise floor from weeks with no same-brand promo → 0.60× truth. All 33,876 promos scored; 40% profitable (truth 35%); ROI sign agrees with truth on 63%; planted holiday promos flagged as losing 58% (69% from year 2). Also fixed: window function inside an aggregate (rejected by Databricks SQL).
+- **E-0302 (sandbox, D2, `notebooks/03_train_lift_models.py`):** time-based split, train weeks 9–104 (20,096 promos), validation 105–117 (2,949), test 118–156 (8,980).
+
+| Model | Lift WAPE | Bias | ROI sign accuracy |
+|---|---|---|---|
+| Naïve (mean by mechanic × pack) | 0.463 | +8.1% | 0.528 |
+| Log-log regression | 0.250 | +6.6% | 0.654 |
+| **LightGBM** (162 rounds, monotone in discount) | **0.192** | +5.8% | **0.710** |
+
+Champion rule → LightGBM `@champion`, log-log `@challenger`. Versus true lift: LightGBM 0.122, log-log 0.169. Top drivers (gain): discount 60%, retailer 9%, pack 9%, mechanic 8%, display 4%. Thin history (<3 past promos of that type, 2,337 test promos): LightGBM still better (0.160 vs. 0.248), so fallback routing is **not** used (D2 updated). Saved model reloads with identical predictions.
+- **E-0303 (workspace, 2026-11-12 12:16 PM PT, serverless):** pipeline with `04_roi.sql` built `gold_promo_roi` (33,909 promos). Notebook `03_train_lift_models.py`, MLflow run `3129d997d351409da8525e1cbd801e82`:
+
+| Model | Lift WAPE | Bias | ROI sign accuracy |
+|---|---|---|---|
+| Naïve | 0.466 | +9.4% | 0.529 |
+| Log-log | 0.254 | +6.7% | 0.651 |
+| **LightGBM** (166 rounds) | **0.202** | +5.9% | **0.706** |
+
+Champion rule → `lift_lgbm` v1 `@champion`, `lift_loglog` v1 `@challenger` (registered in `serverless_stable_lsb_catalog.promo_copilot`). Top drivers (gain): discount 61%, retailer 10%, mechanic 9%, pack 8%, display 4%; per-promo example: PR025354 discount −22%, pack −11%, feature +12%.
+Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, median ROI −0.13, incremental profit −$1.29M on $13.0M trade spend · 20oz 45.6% · 6-pack minis 45.2% · 2L 39.0% · 12-pack 37.2% · water 24-pack 9.9% (synthetic). Matches the sandbox within normal run-to-run variation.
+- **Status:** PASS — **VERIFIED**.
+
+## Phase 04–08
 PENDING.

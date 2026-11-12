@@ -18,9 +18,10 @@ v1 lost because a single LY week is noisy, half of all weeks are promo or post-p
 
 ## D2 — Lift model
 **Context:** predict lift for a planned promo before it runs. Target `lift_ratio` = promo volume ÷ D1 baseline. Features: effective discount, display, feature, pack, duration, holiday week, retailer, store cluster, promos in the last 13 weeks.
-**Decision:** LightGBM (monotonic in discount; SHAP top-3 drivers feed the LLM explanation) compared with a log-log regression on one time-based holdout (train → ~3-month validation → last ~6 months test). LightGBM becomes `@champion` only if WAPE is better and ROI sign accuracy is not worse; the regression serves products with fewer than 3 past promos of that type. Multi-buy → effective discount = 1 − offer price ÷ (quantity × regular price).
+**Decision:** LightGBM (monotonic in discount; top-3 driver contributions feed the LLM explanation) compared with a log-log regression on one time-based holdout (train → ~3-month validation → last ~6 months test). LightGBM becomes `@champion` only if WAPE is better and ROI sign accuracy is not worse; the regression was planned as the fallback for thin history, but LightGBM also won on that subset (E-0302), so it stays the challenger only. Multi-buy → effective discount = 1 − offer price ÷ (quantity × regular price).
 **Rejected:** regression only (misses interactions); boosting only (no reference); hierarchical Bayesian (v2: uncertainty ranges and thin history, too slow for the deadline); optimization solver (answers "which promos to run", which CONA's TPO engine already does); AutoML.
-**Trade-offs:** two models to maintain; SHAP shows contributions, not causes; no uncertainty ranges in the demo; multi-buy priced like a cut at the same effective % (checked by split error).
+**Result (E-0302):** LightGBM lift WAPE 0.192 vs. log-log 0.250 vs. naïve 0.463; ROI sign accuracy 0.710 vs. 0.654 vs. 0.528 → LightGBM is `@champion`.
+**Trade-offs:** two models to maintain; driver contributions are not causes; no uncertainty ranges in the demo; multi-buy priced like a cut at the same effective % (checked by split error).
 
 ## D3 — ROI formula
 **Decision:** gross-profit ROI net of cannibalization.
@@ -29,9 +30,9 @@ trade_spend    = discount per unit case × ALL promo-week cases + fixed fees
 incremental_GP = net incremental cases × margin − cannibalized cases × sister margin
 ROI            = (incremental_GP − trade_spend) ÷ trade_spend   (+ incremental $, break-even lift)
 ```
-The discount is paid on baseline volume too — the main reason promos lose money. Sister group = same brand, all versions and packs; actual cannibalization measured against the D1 baseline, planned uses a historical rate per pack, capped at the promo's incremental cases. Defined once as UC function `promo_roi()` used by gold tables, endpoint, app and Genie.
+The discount is paid on baseline volume too — the main reason promos lose money. Sister group = same brand, all versions and packs. **Actual (revised after testing, E-0301):** sister shortfall vs. the D1 baseline *minus the noise floor* seen in weeks with no same-brand promo, shared across that week's promos and capped at the promo's gross lift; the raw shortfall overstated cannibalization 2.4×. **Planned:** historical rate per promoted pack from training weeks. Defined once as UC function `promo_roi()` used by gold tables, endpoint, app and Genie.
 **Rejected:** revenue ROI (rewards deep discounts); GP without cannibalization (overstates); full P&L (no logistics or retailer-margin data; production); ROI % or $ alone.
-**Trade-offs:** synthetic costs are illustrative; historical rate for planning; no halo credit; no cross-brand cannibalization (water is the control group).
+**Trade-offs:** synthetic costs are illustrative; measured cannibalization is ~0.6× truth (conservative noise-floor correction), so measured ROI is optimistic on the most cannibalizing packs; no halo credit; no cross-brand cannibalization (water is the control group).
 
 ## D4 — Scenario storage
 **Decision:** Lakebase (Postgres) holds draft and what-if scenarios: `promo_scenario`, `promo_scenario_line` (with the saved prediction and model version) and status history; draft → submitted → approved; a version column gives optimistic locking. Delta gold holds history, training data and Genie tables. Lookup data syncs Delta → Lakebase read-only. An hourly job merges approved scenarios into `gold_approved_promo_plan` (watermark, idempotent on scenario + version) for planned vs. actual. Bottler security on both sides: UC row filter and Postgres row-level security.

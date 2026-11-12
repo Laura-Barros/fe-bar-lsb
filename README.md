@@ -10,8 +10,8 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 |---|---|---|---|
 | Synthetic data | Seeded sales and promo data with known true effects | `src/generation/`, `notebooks/01_generate_data.py`, `config.yaml` | Verified |
 | Lakeflow | Bronze → silver (expectations) → gold, incl. D1 baseline and net lift | `src/lakeflow/` | Verified |
-| Unity Catalog | Bottler row filter, one governed ROI function | `src/uc/` | In progress |
-| ML / Gen AI | Lift model (LightGBM vs. log-log) + plain-language drivers | — | Planned |
+| Unity Catalog | Bottler row filter, governed ROI function, registered models | `src/uc/` | Verified (second-user test pending) |
+| ML / Gen AI | Lift model (LightGBM vs. log-log), governed ROI function | `notebooks/03_train_lift_models.py`, `src/uc/01_promo_roi.sql`, `src/lakeflow/04_roi.sql` | Verified |
 | Lakebase | Promo scenarios, approvals, saved predictions | — | Planned |
 | Databricks App | Promo Planner for analysts | — | Planned |
 | Genie | Natural-language questions on gold tables | — | Planned |
@@ -19,6 +19,8 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 ## Key results so far
 - Generator: 244,920 store-product-weeks, 10/10 validation checks.
 - Pipeline: 18 datasets, 0 rows dropped by expectations.
+- Lift model (D2): LightGBM error 0.202 vs. 0.254 (log-log) and 0.466 (naïve); calls profitable vs. unprofitable correctly 71% of the time; registered as `@champion`.
+- ROI (D3): only 41% of promos pay back; take-home packs (12-pack, 2L) least often (synthetic).
 - Baseline (D1): first design lost to simpler methods when tested against ground truth (error 0.204); the revised method reaches **0.112**, and 0.110 on holiday weeks.
 
 ## Repo guide
@@ -34,5 +36,6 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 3. Run `src/uc/00_setup.sql` in the SQL editor.
 4. Create an ETL pipeline with the three files in `src/lakeflow/` (default catalog/schema = yours) and run it.
 5. Run `src/uc/90_evidence_queries.sql` to check row counts and baseline accuracy.
+6. Run `src/uc/01_promo_roi.sql`, add `src/lakeflow/04_roi.sql` to the pipeline and run it, then run `notebooks/03_train_lift_models.py`.
 
 Owner: Laura Barros.

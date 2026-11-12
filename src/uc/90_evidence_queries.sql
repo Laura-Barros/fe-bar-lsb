@@ -24,3 +24,8 @@ GROUP BY ROLLUP (b.baseline_method) ORDER BY 1;
 -- 3. Row filter test: map a test group/user to one bottler, then query as that principal
 -- INSERT INTO bottler_access VALUES ('<colleague_or_test_user_email>', 'B_NORTH');
 -- As that user: SELECT bottler_id, COUNT(*) FROM gold_sales_weekly GROUP BY 1;  -- expect only B_NORTH
+
+-- 4. Phase 03: actual ROI summary by pack (after src/lakeflow/04_roi.sql runs)
+SELECT pack, COUNT(*) promos, ROUND(AVG(CAST(profitable AS INT)), 3) share_profitable, ROUND(MEDIAN(roi), 3) median_roi,
+  ROUND(SUM(incremental_profit), 0) total_incremental_profit, ROUND(SUM(trade_spend), 0) total_trade_spend
+FROM gold_promo_roi GROUP BY ROLLUP (pack) ORDER BY 1;
