@@ -1,39 +1,42 @@
 # DECISIONS.md — Promo Lift & ROI Copilot
 
-FE Bar build · CONA Trade Promotion Optimization (TPO) use case · synthetic data only · Owner: Laura Barros
+Owner: Laura Barros · FE Bar build · CONA Trade Promotion Optimization use case · synthetic data only. Each decision: context, choice, rejected options, trade-offs. Run results: `EVIDENCE.md`.
 
-## Problem
-Coca-Cola bottler RGM analysts build promo deal books by hand and can't tell which promotions add volume, which just pull purchases forward or move shoppers between packs, and which lose money. The Copilot predicts **net lift and profit ROI for a planned promotion before it runs**, explains why in plain language, and lets analysts save, compare and approve scenarios.
+## D1 — Baseline & post-promo dip (revised after testing)
+**Context:** baseline = volume a store × product would sell without the promo; gross lift = actual − baseline; net lift = gross lift − post-promo dip. Soft-drink volume is seasonal with holiday spikes.
+**Decision (v2):** baseline = trailing 8 clean-week average × last year's holiday index (holiday weeks only). Clean week = not on promo and not within 2 weeks after one. Holiday index = clean holiday-week volume ÷ trailing 8-week average, pooled by category × holiday, applied the next year (moving holidays matched by name). Net lift subtracts only positive dips over a fixed 2-week window; overlapping promos are flagged, not netted.
+**Tested against true baseline (E-0202, E-0203), WAPE:**
 
-## Decisions
-
-| # | Decision | Choice | File |
+| Method | All weeks | Holiday weeks | Promo lift |
 |---|---|---|---|
-| D1 | Baseline & post-promo dip | 8-week clean average × last year's holiday index (**revised after testing**, was LY × trend); lift net of a fixed 2-week post-promo dip | `decisions/D1_baseline.md` |
-| D2 | Lift model | LightGBM + SHAP as champion candidate, log-log regression as reference and fallback; time-based holdout; multi-buy → effective discount % | `decisions/D2_lift_model.md` |
-| D3 | ROI formula | Gross profit ROI net of cannibalization; discount on all promo-week cases; ROI %, $ and break-even lift; one UC function `promo_roi()` | `decisions/D3_roi.md` |
-| D4 | Scenario storage | Lakebase for scenarios, Delta for history and analytics; synced lookup tables; hourly copy-back of approved plans; bottler security on both sides | `decisions/D4_storage.md` |
+| v1: same week last year × 13-wk trend | 0.204 | 0.250 | 0.139 |
+| 8-week clean average only | 0.133 | 0.239 | 0.123 |
+| **v2: 8-week average × LY holiday index** | **0.112** | **0.110** | **0.110** |
 
-## How the decisions connect
-1. **D1** sets the baseline and net lift for every past promo (Delta gold).
-2. **D2** learns from that history and predicts `lift_ratio` for a planned promo, with top-3 drivers.
-3. **D3** turns predicted (or actual) lift into ROI with one governed function.
-4. **D4** saves each scenario, with its prediction and model version, in Lakebase, and copies approved plans back to Delta.
-5. **Genie** compares planned vs. actual ROI, and the results feed the next D2 retraining.
+v1 lost because a single LY week is noisy, half of all weeks are promo or post-promo, and a ratio of two noisy 13-week windows adds error. Only holiday spikes need last year's information.
+**Trade-offs:** ~8-week lag on level changes; holiday index pooled by category; −3% bias (conservative); fixed 2-week window; no competitor data (production: baseline adjustment or D2 feature). **Code:** `src/lakeflow/03_gold.sql`.
 
-## Platform coverage (FE Bar stages)
-- **Lakeflow:** bronze → silver → gold pipeline; hourly copy-back job (D4).
-- **Unity Catalog:** bottler row filters, sensitive tags on margin columns, `promo_roi()` function, registered models with aliases.
-- **Lakebase:** scenario tables with Postgres row-level security; synced lookup tables.
-- **ML / Gen AI:** D2 models on a serving endpoint; LLM explanation grounded in SHAP drivers.
-- **Genie:** over gold tables, using `promo_roi()` and planned vs. actual.
-- **Databricks App:** Promo Planner.
+## D2 — Lift model
+**Context:** predict lift for a planned promo before it runs. Target `lift_ratio` = promo volume ÷ D1 baseline. Features: effective discount, display, feature, pack, duration, holiday week, retailer, store cluster, promos in the last 13 weeks.
+**Decision:** LightGBM (monotonic in discount; SHAP top-3 drivers feed the LLM explanation) compared with a log-log regression on one time-based holdout (train → ~3-month validation → last ~6 months test). LightGBM becomes `@champion` only if WAPE is better and ROI sign accuracy is not worse; the regression serves products with fewer than 3 past promos of that type. Multi-buy → effective discount = 1 − offer price ÷ (quantity × regular price).
+**Rejected:** regression only (misses interactions); boosting only (no reference); hierarchical Bayesian (v2: uncertainty ranges and thin history, too slow for the deadline); optimization solver (answers "which promos to run", which CONA's TPO engine already does); AutoML.
+**Trade-offs:** two models to maintain; SHAP shows contributions, not causes; no uncertainty ranges in the demo; multi-buy priced like a cut at the same effective % (checked by split error).
 
-## Production roadmap (v2)
-- **Competitor promotions** as a baseline adjustment or model feature (D1).
-- **Hierarchical Bayesian lift model** with uncertainty ranges (D2).
-- **Full P&L, halo effects, cross-category cannibalization** (D3).
-- **CDC from Lakebase to Delta** for near-real-time planned vs. actual and full edit history (D4).
+## D3 — ROI formula
+**Decision:** gross-profit ROI net of cannibalization.
+```
+trade_spend    = discount per unit case × ALL promo-week cases + fixed fees
+incremental_GP = net incremental cases × margin − cannibalized cases × sister margin
+ROI            = (incremental_GP − trade_spend) ÷ trade_spend   (+ incremental $, break-even lift)
+```
+The discount is paid on baseline volume too — the main reason promos lose money. Sister group = same brand, all versions and packs; actual cannibalization measured against the D1 baseline, planned uses a historical rate per pack, capped at the promo's incremental cases. Defined once as UC function `promo_roi()` used by gold tables, endpoint, app and Genie.
+**Rejected:** revenue ROI (rewards deep discounts); GP without cannibalization (overstates); full P&L (no logistics or retailer-margin data; production); ROI % or $ alone.
+**Trade-offs:** synthetic costs are illustrative; historical rate for planning; no halo credit; no cross-brand cannibalization (water is the control group).
 
-## File format
-Each decision file has the same sections: Context · Decision · Options considered · Specification · Trade-offs accepted · Why this matters to the business · Evidence to commit · Production note · Open items. Each file stays under the scorer's 9,000-character limit. Evidence and run results are tracked in `evidence/` and `validation/TEST_LOG.md`.
+## D4 — Scenario storage
+**Decision:** Lakebase (Postgres) holds draft and what-if scenarios: `promo_scenario`, `promo_scenario_line` (with the saved prediction and model version) and status history; draft → submitted → approved; a version column gives optimistic locking. Delta gold holds history, training data and Genie tables. Lookup data syncs Delta → Lakebase read-only. An hourly job merges approved scenarios into `gold_approved_promo_plan` (watermark, idempotent on scenario + version) for planned vs. actual. Bottler security on both sides: UC row filter and Postgres row-level security.
+**Rejected:** Delta only (slow small writes, update conflicts); Lakebase only (poor for analytics); external database (outside UC); dual write (drift); CDC (production: near-real-time and full edit history, at always-on cost).
+**Trade-offs:** two stores and two security policies; Genie up to 1 hour behind; saved predictions frozen at approval on purpose.
+
+## Production roadmap
+Competitor promos (D1) · hierarchical Bayesian with uncertainty (D2) · full P&L, halo, cross-brand cannibalization (D3) · CDC Lakebase → Delta (D4).
