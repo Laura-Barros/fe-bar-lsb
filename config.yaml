@@ -1,0 +1,93 @@
+seed: 42
+
+paths:
+  landing: /Volumes/serverless_stable_lsb_catalog/promo_copilot/landing/
+  truth:   /Volumes/serverless_stable_lsb_catalog/promo_copilot/truth/
+
+calendar:
+  start_week: 2024-01-01          # Monday, ISO 2024-W01
+  n_weeks: 157                    # ends week of 2026-12-28 = ISO 2026-W53
+  holidays:
+    super_bowl:    1.20
+    easter:        1.10
+    memorial_day:  1.25
+    july_4th:      1.40
+    labor_day:     1.25
+    thanksgiving:  1.30
+    christmas:     1.20
+
+bottlers:
+  - {id: B_NORTH, name: Bottler North}
+  - {id: B_SOUTH, name: Bottler South}
+
+stores:
+  per_bottler: 30
+  retailers: [grocery, mass, club, convenience]
+  clusters: 3
+  late_openings: {count: 3, open_year: 2}
+  channel_price_response: {grocery: 1.0, mass: 1.15, club: 1.25, convenience: 0.70}
+
+products:
+  brands: [Classic Cola, Citrus Pop, Orange Fizz]
+  versions: [Regular, Zero]
+  packs:
+    12pk_can:  {unit_case_factor: 0.750, price: 7.99, cogs_uc: 3.10, beta: -2.8, dip_pct: [0.30, 0.35], cannib_rate: 0.25}
+    2l_bottle: {unit_case_factor: 0.352, price: 2.79, cogs_uc: 2.30, beta: -2.5, dip_pct: [0.20, 0.25], cannib_rate: 0.20}
+    6pk_mini:  {unit_case_factor: 0.234, price: 5.49, cogs_uc: 6.25, beta: -2.2, dip_pct: [0.15, 0.20], cannib_rate: 0.15}
+    20oz:      {unit_case_factor: 0.104, price: 2.29, cogs_uc: 4.90, beta: -1.8, dip_pct: [0.03, 0.07], cannib_rate: 0.10}
+  zero_cogs_multiplier: 0.97
+  water:
+    20oz: {unit_case_factor: 0.104, price: 1.79, cogs_uc: 3.25, beta: -1.2}
+    24pk: {unit_case_factor: 1.500, price: 4.99, cogs_uc: 1.20, beta: -1.2}
+  late_launches:
+    - {brand: Citrus Pop,  version: Zero, pack: 6pk_mini, launch_year: 3}
+    - {brand: Orange Fizz, version: Zero, pack: 12pk_can, launch_year: 3}
+  annual_price_increase: 0.04
+
+baseline:
+  base_level_lognormal: {mean: 3.0, sigma: 0.5}
+  trend_per_year: 0.03
+  brand_shock: {brand: Orange Fizz, year: 3, change: -0.08}
+  seasonality_summer_peak: {sparkling: 1.35, water: 1.40}
+  noise_sd: 0.08
+
+promotions:
+  share_of_weeks: [0.20, 0.25]
+  mechanic_mix: {tpr: 0.50, multibuy: 0.30, bogo: 0.10, display_only: 0.10}
+  discount_range: [0.10, 0.30]      # planted holiday promos use 0.40 on purpose
+  multibuy_offers: [{qty: 2, price_factor: 0.80}, {qty: 3, price_factor: 0.72}]
+  duration_weeks: [1, 2]
+  display_prob: 0.30
+  feature_prob: 0.20
+  display_lift: 1.20
+  feature_lift: 1.15
+  deep_discount_interaction: {threshold: 0.30, extra: 1.10}
+  multibuy_extra: 1.05
+  max_lift_ratio: 6.0
+  fatigue_per_promo_13w: -0.04
+  fixed_fees: {display: 15, feature: 25}   # $ per store per event
+  post_window_weeks: 2
+  dip_week_shares: [0.6, 0.4]
+  max_reduction_share: 0.9
+
+anomalies:
+  stockout_share: 0.01
+  remodel: {stores: 1, weeks: 4, volume_factor: 0.50}
+
+planted_cases:
+  losing_holiday_promos: {brand: Classic Cola, version: Regular, pack: 12pk_can, holidays: [july_4th, thanksgiving], discount: 0.40, display: true, feature: true}
+  promoted_ly_week: 6
+  sister_overlap: 6
+  overlap_in_post_window: 4
+
+effects_enabled:
+  trend: true
+  seasonality: true
+  holidays: true
+  display_feature: true
+  multibuy_extra: true
+  fatigue: true
+  post_promo_dip: true
+  cannibalization: true
+  channel_response: true
+  anomalies: true

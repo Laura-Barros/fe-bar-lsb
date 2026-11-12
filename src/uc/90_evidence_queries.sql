@@ -1,0 +1,26 @@
+-- Run in the SQL editor AFTER the pipeline run; paste results into evidence/PHASE_02.md (E-0203).
+USE CATALOG serverless_stable_lsb_catalog;
+USE SCHEMA promo_copilot;
+
+-- 1. Row counts per layer
+SELECT 'bronze_sales_weekly' t, COUNT(*) n FROM bronze_sales_weekly UNION ALL
+SELECT 'silver_sales_weekly', COUNT(*) FROM silver_sales_weekly UNION ALL
+SELECT 'silver_promo_calendar', COUNT(*) FROM silver_promo_calendar UNION ALL
+SELECT 'gold_sales_weekly', COUNT(*) FROM gold_sales_weekly UNION ALL
+SELECT 'gold_baseline', COUNT(*) FROM gold_baseline UNION ALL
+SELECT 'gold_promo_net_lift', COUNT(*) FROM gold_promo_net_lift;
+
+-- 2. D1 baseline vs. the generator's true baseline (weeks 65+)
+WITH t AS (SELECT CAST(store_id AS STRING) store_id, CAST(product_id AS STRING) product_id,
+  CAST(week_id AS INT) week_id, CAST(true_baseline AS DOUBLE) true_baseline
+  FROM read_files('/Volumes/serverless_stable_lsb_catalog/promo_copilot/truth/truth_baseline/', format => 'csv', header => true))
+SELECT b.baseline_method, COUNT(*) n,
+  ROUND(SUM(ABS(b.baseline - t.true_baseline)) / SUM(t.true_baseline), 3) wape,
+  ROUND(SUM(b.baseline - t.true_baseline) / SUM(t.true_baseline), 3) bias
+FROM gold_baseline b JOIN t USING (store_id, product_id, week_id)
+WHERE b.week_id >= 65 AND t.true_baseline > 0 AND b.baseline IS NOT NULL
+GROUP BY ROLLUP (b.baseline_method) ORDER BY 1;
+
+-- 3. Row filter test: map a test group/user to one bottler, then query as that principal
+-- INSERT INTO bottler_access VALUES ('<colleague_or_test_user_email>', 'B_NORTH');
+-- As that user: SELECT bottler_id, COUNT(*) FROM gold_sales_weekly GROUP BY 1;  -- expect only B_NORTH
