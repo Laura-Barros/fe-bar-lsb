@@ -21,3 +21,9 @@
 - **Results:** workspace pipeline 18/18 green, 0 rows dropped, D1 v2 WAPE 0.112 (E-0203).
 - **Open:** row filter test with a second user (E-0204); cell 10 table for E-0102; repo over 90K characters (Q-004).
 - **Next:** generator refactor into `src/`, then Phase 03 (models + `promo_roi()`).
+
+### Session 004 — 2026-11-11 — Phase 01 refactor
+- **Goal:** cut repo size and make the generator readable as code, not one long notebook.
+- **Actions:** moved functions into `src/generation/` (calendar_dims, promos, effects, outputs, shared state); notebook now 6 short cells; docstrings that repeated `SYNTHETIC_DATA.md` removed.
+- **Results:** same seed gives identical output, 16/16 CSV files equal, 10/10 checks (T-0104). Saved ~4.5K characters (34.7K → 30.2K).
+- **Next:** re-run in workspace, commit; decide further size cuts (Q-004).

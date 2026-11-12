@@ -11,3 +11,4 @@
 | T-0204 | 2026-11-11 workspace pipeline | 02 | Run ETL pipeline (3 SQL files) | All datasets build, 0 errors | 18 green; 244,920 sales; 34,168 promos; 0 dropped | PASS | E-0203 |
 | T-0205 | 2026-11-11 workspace SQL | 02 | D1 v2 vs true baseline | WAPE ≈ 0.11 | 0.112 all; 0.110 holiday | PASS | E-0203 |
 | T-0206 | — | 02 | Row filter as second user | Only B_NORTH rows | PENDING | NOT_RUN | E-0204 |
+| T-0104 | 2026-11-11 sandbox | 01 | Refactored generator (`src/generation/` + thin notebook) vs original notebook, seed 42 | Identical output | 16/16 CSVs identical; 10/10 checks | PASS | journal S004 |
