@@ -28,7 +28,7 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 - `EVIDENCE.md` — run results, readable as text
 - `BUILD_LOG.md` — phases, test log, open issues, journal
 - `SYNTHETIC_DATA.md` — what the generator builds and why
-- `AGENTS.md`, `requirements/OFFICIAL_RUBRIC.md` — build rules and FE Bar requirements
+- `AGENTS.md` — build rules
 
 ## How to run
 1. Create schema `promo_copilot` with Volumes `landing` and `truth` in your catalog; update `paths` in `config.yaml`.
