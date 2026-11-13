@@ -7,3 +7,5 @@ env:
     value: "*"
   - name: WAREHOUSE_ID
     valueFrom: sql-warehouse
+  - name: MODEL_ENDPOINT
+    valueFrom: model-endpoint
