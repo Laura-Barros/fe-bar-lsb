@@ -14,7 +14,7 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 | ML / Gen AI | Lift model (LightGBM vs. log-log), governed ROI function | `notebooks/03_train_lift_models.py`, `src/uc/01_promo_roi.sql`, `src/lakeflow/04_roi.sql` | Verified |
 | Lakebase | Promo scenarios, approvals, saved predictions | `src/lakebase/` | Verified |
 | Databricks App | Promo Planner for analysts | `app/` | In progress |
-| Genie | Natural-language questions on gold tables | — | Planned |
+| Genie | Natural-language questions on gold tables | Space `01f1dfaeb33b1d869fd5c35991cd1ff5` (D5) | Verified |
 
 ## Key results so far
 - Generator: 244,920 store-product-weeks, 10/10 validation checks.

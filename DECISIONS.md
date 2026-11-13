@@ -39,5 +39,10 @@ The discount is paid on baseline volume too — the main reason promos lose mone
 **Rejected:** Delta only (slow small writes, update conflicts); Lakebase only (poor for analytics); external database (outside UC); dual write (drift); CDC (production: near-real-time and full edit history, at always-on cost).
 **Trade-offs:** two stores and two security policies; Genie up to 1 hour behind; saved predictions frozen at approval on purpose.
 
+## D5 — Genie space
+**Decision (proposed, not yet approved by Laura):** one Genie space, `01f1dfaeb33b1d869fd5c35991cd1ff5`, over five gold tables: `gold_promo_roi` (main), `gold_promo_net_lift`, `gold_sales_weekly`, `gold_baseline`, `gold_holiday_index`. Silver tables and the cannibalization table are left out (ROI already carries `cannibalized_cases`; sales carries brand, pack and retailer), keeping the table list short for better answers. One text instruction holds definitions (promo, lift in unit cases, ROI, discount as a fraction), the synthetic label and formatting conventions; six validated example SQLs and the same six as benchmarks.
+
+**Trade-offs:** Genie runs as the asking user, so the D3/D4 row filter applies (good for bottler separation; others need a `bottler_access` row). Formatting conventions were added after a first benchmark run scored 1/6 on rounding and scale differences, not wrong logic (E-0601). Benchmarks repeat the example questions, so unseen questions were also checked. Planned vs. actual waits for `gold_approved_promo_plan`.
+
 ## Production roadmap
 Competitor promos (D1) · hierarchical Bayesian with uncertainty (D2) · full P&L, halo, cross-brand cannibalization (D3) · CDC Lakebase → Delta (D4).
