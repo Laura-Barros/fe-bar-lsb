@@ -22,9 +22,19 @@ def get_db():
 db = get_db(); ws = get_ws()
 CAT, SCH = "serverless_stable_lsb_catalog", "promo_copilot"
 
-products = pd.read_sql("SELECT DISTINCT product_id, brand, version, pack FROM promo_copilot.promo_scenario_line UNION SELECT product_id, brand, version, pack FROM " + f'"{CAT}"."{SCH}".silver_product', db) if False else ws.statement_execution.execute_statement(
-  warehouse_id=os.environ.get("WAREHOUSE_ID",""), catalog=CAT, schema=SCH,
-  statement="SELECT product_id, brand, version, pack FROM silver_product").result.data_array
+def run_sql(statement):
+  """Run a warehouse query; return (rows, error_message). Never raises on empty/failed results."""
+  r = ws.statement_execution.execute_statement(
+    warehouse_id=os.environ.get("WAREHOUSE_ID",""), catalog=CAT, schema=SCH,
+    statement=statement, wait_timeout="50s")
+  if r.status and r.status.state and r.status.state.value != "SUCCEEDED":
+    msg = r.status.error.message if r.status.error else r.status.state.value
+    return [], msg
+  return (r.result.data_array if r.result and r.result.data_array else []), None
+
+products, products_err = run_sql("SELECT product_id, brand, version, pack FROM silver_product")
+if products_err:
+  st.error(f"Could not load the product list: {products_err}")
 cols = ["product_id","brand","version","pack"]
 products = pd.DataFrame(products, columns=cols) if products else pd.DataFrame(columns=cols)
 
@@ -44,11 +54,16 @@ if score and pid:
   st.subheader("Predicted lift & ROI")
   st.info("Calling the @champion model endpoint...")
   # In production this calls the serving endpoint; for the demo we score via SQL
-  result = ws.statement_execution.execute_statement(
-    warehouse_id=os.environ.get("WAREHOUSE_ID",""), catalog=CAT, schema=SCH,
-    statement=f"""SELECT AVG(baseline) bl, AVG(margin_per_unit_case) m, AVG(price_per_unit_case) p
+  result, err = run_sql(f"""SELECT AVG(baseline) bl, AVG(margin_per_unit_case) m, AVG(price_per_unit_case) p
       FROM gold_baseline b JOIN gold_sales_weekly g USING(store_id, product_id, week_id)
-      WHERE product_id='{pid}' AND baseline IS NOT NULL AND week_id > 140""").result.data_array
+      WHERE product_id='{pid}' AND baseline IS NOT NULL AND week_id > 140""")
+  if err:
+    st.error(f"Scoring query failed: {err}")
+    st.stop()
+  if not result or any(x is None for x in result[0]):
+    st.warning(f"No recent sales history found for {prod}, so it can't be scored. "
+               "This can also happen if the app has no bottler access mapped in bottler_access.")
+    st.stop()
   bl, margin, price_uc = [float(x) for x in result[0]]
   lift_ratio = (1 - discount) ** -2.5  # placeholder; real app calls the endpoint
   pred_cases = lift_ratio * bl
