@@ -4,17 +4,20 @@ from databricks.sdk import WorkspaceClient
 st.set_page_config(page_title="Promo Planner", layout="wide")
 st.title("Promo Lift & ROI Copilot")
 
-@st.cache_resource
-def get_db():
-  return psycopg.connect(
-    host=os.environ["PGHOST"], dbname=os.environ.get("PGDATABASE","databricks_postgres"),
-    user=os.environ["PGUSER"], password=os.environ.get("PGPASSWORD",""),
-    port=int(os.environ.get("PGPORT","5432")), sslmode="require",
-    options="-c search_path=promo_copilot -c app.bottler_id=" + os.environ.get("BOTTLER_ID","*"))
+PG_ENDPOINT = os.environ.get("PG_ENDPOINT", "projects/promo-copilot/branches/production/endpoints/primary")
 
 @st.cache_resource
 def get_ws():
   return WorkspaceClient()
+
+@st.cache_resource(ttl=3000)  # Lakebase OAuth tokens expire after ~1h; reconnect with a fresh one
+def get_db():
+  token = get_ws().postgres.generate_database_credential(endpoint=PG_ENDPOINT).token
+  return psycopg.connect(
+    host=os.environ["PGHOST"], dbname=os.environ.get("PGDATABASE","databricks_postgres"),
+    user=os.environ["PGUSER"], password=token,
+    port=int(os.environ.get("PGPORT","5432")), sslmode="require",
+    options="-c search_path=promo_copilot -c app.bottler_id=" + os.environ.get("BOTTLER_ID","*"))
 
 db = get_db(); ws = get_ws()
 CAT, SCH = "serverless_stable_lsb_catalog", "promo_copilot"
