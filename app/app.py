@@ -51,42 +51,54 @@ with st.sidebar:
   score = st.button("Score promo")
 
 if score and pid:
-  st.subheader("Predicted lift & ROI")
-  st.info("Calling the @champion model endpoint...")
   # In production this calls the serving endpoint; for the demo we score via SQL
   result, err = run_sql(f"""SELECT AVG(baseline) bl, AVG(margin_per_unit_case) m, AVG(price_per_unit_case) p
       FROM gold_baseline b JOIN gold_sales_weekly g USING(store_id, product_id, week_id)
       WHERE product_id='{pid}' AND baseline IS NOT NULL AND week_id > 140""")
+  st.session_state.pop("scored", None)
+  st.session_state.pop("saved_msg", None)
   if err:
     st.error(f"Scoring query failed: {err}")
-    st.stop()
-  if not result or any(x is None for x in result[0]):
+  elif not result or any(x is None for x in result[0]):
     st.warning(f"No recent sales history found for {prod}, so it can't be scored. "
                "This can also happen if the app has no bottler access mapped in bottler_access.")
-    st.stop()
-  bl, margin, price_uc = [float(x) for x in result[0]]
-  lift_ratio = (1 - discount) ** -2.5  # placeholder; real app calls the endpoint
-  pred_cases = lift_ratio * bl
-  spend = discount * price_uc * pred_cases + (15 if display else 0) + (25 if feature else 0)
-  net = (lift_ratio - 1) * bl * 0.8  # rough net after dip
-  gp = net * margin - net * 0.12 * margin  # rough cannibalization
-  roi = (gp - spend) / spend if spend > 0 else 0
+  else:
+    bl, margin, price_uc = [float(x) for x in result[0]]
+    lift_ratio = (1 - discount) ** -2.5  # placeholder; real app calls the endpoint
+    pred_cases = lift_ratio * bl
+    spend = discount * price_uc * pred_cases + (15 if display else 0) + (25 if feature else 0)
+    net = (lift_ratio - 1) * bl * 0.8  # rough net after dip
+    gp = net * margin - net * 0.12 * margin  # rough cannibalization
+    roi = (gp - spend) / spend if spend > 0 else 0
+    # Keep the result (and the inputs it was scored with) so the Save button works on the next rerun
+    st.session_state["scored"] = dict(prod=prod, pid=pid, discount=discount, display=display, feature=feature,
+      weeks=weeks, retailer=retailer, bottler=bottler, lift_ratio=lift_ratio, pred_cases=pred_cases,
+      spend=spend, roi=roi, profit=gp - spend)
+
+sc = st.session_state.get("scored")
+if sc:
+  st.subheader(f"Predicted lift & ROI: {sc['prod']}")
   c1, c2, c3 = st.columns(3)
-  c1.metric("Predicted lift", f"+{(lift_ratio-1)*100:.0f}%")
-  c2.metric("ROI", f"{roi*100:.0f}%", delta="profitable" if roi > 0 else "unprofitable", delta_color="normal" if roi > 0 else "inverse")
-  c3.metric("Trade spend", f"${spend:,.0f}")
+  c1.metric("Predicted lift", f"+{(sc['lift_ratio']-1)*100:.0f}%")
+  c2.metric("ROI", f"{sc['roi']*100:.0f}%", delta="profitable" if sc["roi"] > 0 else "unprofitable", delta_color="normal" if sc["roi"] > 0 else "inverse")
+  c3.metric("Trade spend", f"${sc['spend']:,.0f}")
   if st.button("Save to Lakebase"):
-    cur = db.cursor()
-    cur.execute("INSERT INTO promo_scenario (bottler_id, retailer, name) VALUES (%s,%s,%s) RETURNING scenario_id",
-      (bottler, retailer, f"{prod} {discount*100:.0f}% off"))
-    sid = cur.fetchone()[0]
-    cur.execute("""INSERT INTO promo_scenario_line (scenario_id, product_id, start_week, end_week, mechanic,
-      effective_discount, display, feature, predicted_lift_ratio, predicted_cases, roi, incremental_profit,
-      model_name, model_version, scored_at)
-      VALUES (%s,%s,140,%s,'tpr',%s,%s,%s,%s,%s,%s,%s,'lift_lgbm','1',now())""",
-      (sid, pid, 140+weeks-1, discount, display, feature, lift_ratio, pred_cases, roi, gp-spend))
-    db.commit()
-    st.success(f"Saved scenario {sid[:8]}...")
+    try:
+      cur = db.cursor()
+      cur.execute("INSERT INTO promo_scenario (bottler_id, retailer, name) VALUES (%s,%s,%s) RETURNING scenario_id",
+        (sc["bottler"], sc["retailer"], f"{sc['prod']} {sc['discount']*100:.0f}% off"))
+      sid = str(cur.fetchone()[0])
+      cur.execute("""INSERT INTO promo_scenario_line (scenario_id, product_id, start_week, end_week, mechanic,
+        effective_discount, display, feature, predicted_lift_ratio, predicted_cases, roi, incremental_profit,
+        model_name, model_version, scored_at)
+        VALUES (%s,%s,140,%s,'tpr',%s,%s,%s,%s,%s,%s,%s,'lift_lgbm','1',now())""",
+        (sid, sc["pid"], 140 + sc["weeks"] - 1, sc["discount"], sc["display"], sc["feature"],
+         sc["lift_ratio"], sc["pred_cases"], sc["roi"], sc["profit"]))
+      db.commit()
+      st.success(f"Saved scenario {sid[:8]}...")
+    except Exception as e:
+      db.rollback()  # keep the cached connection usable after a failed insert
+      st.error(f"Could not save scenario: {e}")
 
 st.subheader("Saved scenarios")
 scenarios = pd.read_sql("SELECT scenario_id, bottler_id, retailer, name, status, version, created_at FROM promo_scenario ORDER BY created_at DESC LIMIT 20", db)
