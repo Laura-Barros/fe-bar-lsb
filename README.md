@@ -13,7 +13,7 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 | Unity Catalog | Bottler row filter, governed ROI function, registered models | `src/uc/` | Verified (second-user test pending) |
 | ML / Gen AI | Lift model (LightGBM vs. log-log), governed ROI function | `notebooks/03_train_lift_models.py`, `src/uc/01_promo_roi.sql`, `src/lakeflow/04_roi.sql` | Verified |
 | Lakebase | Promo scenarios, approvals, saved predictions | `src/lakebase/` | Verified |
-| Databricks App | Promo Planner for analysts | `app/` | In progress |
+| Databricks App | Promo Planner for analysts; lift from the served `@champion` model | `app/` | Verified |
 | Genie | Natural-language questions on gold tables | Space `01f1dfaeb33b1d869fd5c35991cd1ff5` (D5) | Verified |
 
 ## Key results so far
@@ -24,7 +24,7 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 - Baseline (D1): first design lost to simpler methods when tested against ground truth (error 0.204); the revised method reaches **0.112**, and 0.110 on holiday weeks.
 
 ## Repo guide
-- `DECISIONS.md` — design decisions D1–D4, options rejected and trade-offs
+- `DECISIONS.md` — design decisions D1–D5, options rejected and trade-offs
 - `EVIDENCE.md` — run results, readable as text
 - `BUILD_LOG.md` — phases, test log, open issues, journal
 - `SYNTHETIC_DATA.md` — what the generator builds and why

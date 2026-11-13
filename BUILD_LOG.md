@@ -12,7 +12,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 04 | Lakebase serving | D4 scenarios | VERIFIED | E-0401, E-0402 |
 | 05 | Databricks App | Promo Planner | VERIFIED | E-0501 |
 | 06 | Genie Agent | Space over gold, D5 | VERIFIED | E-0601 |
-| 07 | End-to-end test | hero scenario | NOT_STARTED | — |
+| 07 | End-to-end test | hero scenario | IN_PROGRESS | E-0701 |
 | 08 | Deck + roleplay | deck PDF | NOT_STARTED | — |
 
 ## Test log
@@ -27,11 +27,13 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | T-0203 | 11-11 sandbox | D1 v2 vs. truth | PASS 0.112 |
 | T-0204 | 11-11 workspace | Pipeline run | PASS 18/18, 0 dropped |
 | T-0205 | 11-11 workspace | D1 v2 vs. truth | PASS 0.112 |
-| T-0206 | — | Row filter, second user | NOT_RUN |
+| T-0206 | — | Row filter, second user | NOT_RUN (jonathan.gordon@databricks.com tests week of 11-16; his `B_NORTH` row in `bottler_access` must be removed after) |
 | T-0301 | 11-12 sandbox | D3 actual ROI v1 vs. truth | FAIL (cannibalization 2.4×) → noise-floor fix |
 | T-0302 | 11-12 sandbox | D3 actual ROI v2 | PASS (0.60×, sign 63%) |
 | T-0303 | 11-12 sandbox | D2 three models on holdout | PASS LightGBM 0.192 / 0.710 |
 | T-0304 | 11-12 sandbox | Saved model reload | PASS identical predictions |
+| T-0701 | 11-13 workspace | Hero chain: truth vs. data vs. model vs. Genie | PASS on sign (true −56%, data −4%, model −15…−22%) |
+| T-0702 | 11-13 workspace | Genie question on "12-pack" | FAIL (0 rows, pack is `12pk_can`) → column values added → PASS (354, 61.9%) |
 | T-0401 | 11-12 workspace | Lakebase tables + smoke row | PASS 11/11 statements |
 | T-0402 | 11-12 workspace | RLS as owner (BYPASSRLS) | FAIL south saw 1 |
 | T-0403 | 11-12 workspace | RLS as non-bypass role | PASS 0 / 1 |
@@ -52,6 +54,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S008 (11-13, Phase 05 deploy):** deployed app returned "App not available" (502). Fixed in order: hard-coded port 8501 in `app.yaml`; empty Lakebase password (now an OAuth token via REST, SDK floor >=0.60); `WAREHOUSE_ID` mapped from the SQL warehouse resource; app service principal granted UC read access; `NULL` scores because the gold-table row filter hid all rows from the service principal (mapped to `*` in `bottler_access`); Save button never ran because it sat inside the Score branch (result now in `st.session_state`). Friendly messages added for empty or failed queries.
 - **S009 (11-13, Phase 05 model):** app used a placeholder lift formula while saving rows as `lift_lgbm`. Created serving endpoint `promo-lift-champion` (`lift_lgbm` v1, scale-to-zero), attached it to the app, and rewired scoring to call it with the notebook's smearing and per-pack ROI terms. Updating app resources cleared its git link; restored it and redeployed from git (`374729b`). Commits from this session were first authored under a different identity and rewritten to the repo's `Laura-Barros` author before the final push.
 - **S010 (11-13, Phase 06):** built the Genie space (five gold tables, instruction, six validated example SQLs and benchmarks). First benchmark run scored 1 GOOD, 2 NEEDS_REVIEW, 3 BAD, all from rounding, percent-vs-fraction and extra NULL filters, not logic; added formatting conventions to the instruction and re-ran: 6/6 GOOD. Five unseen questions matched independent SQL. Evidence file trimmed to stay under 9,000 characters (8,913).
+- **S011 (11-13, Phase 07):** ran the hero scenario (planted losing-holiday promo) through data, model, ROI and Genie. Found Genie searching `'12-pack'` instead of `12pk_can`, returned 0 rows; fixed in the space instruction, benchmarks still 6/6. Model and data agree on the sign but understate the loss (−15…−22% and −4% vs. true −56%). Removed a duplicate SQL file, a scratch notebook, the rubric copy and the stock `.gitignore` to reduce repo size (still ~97K characters vs. the 90K limit; decision on further cuts held). Deleted the temporary workspace copy `promo-planner-src`. Phase 07 waits on a UI check of the app.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.
