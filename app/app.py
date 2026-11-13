@@ -12,7 +12,7 @@ def get_ws():
 
 @st.cache_resource(ttl=3000)  # Lakebase OAuth tokens expire after ~1h; reconnect with a fresh one
 def get_db():
-  token = get_ws().postgres.generate_database_credential(endpoint=PG_ENDPOINT).token
+  token = get_ws().api_client.do("POST", "/api/2.0/postgres/credentials", body={"endpoint": PG_ENDPOINT})["token"]
   return psycopg.connect(
     host=os.environ["PGHOST"], dbname=os.environ.get("PGDATABASE","databricks_postgres"),
     user=os.environ["PGUSER"], password=token,
