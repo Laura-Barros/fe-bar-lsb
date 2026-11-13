@@ -55,5 +55,9 @@ Champion rule → `lift_lgbm` v1 `@champion`, `lift_loglog` v1 `@challenger` (re
 Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, median ROI −0.13, incremental profit −$1.29M on $13.0M trade spend · 20oz 45.6% · 6-pack minis 45.2% · 2L 39.0% · 12-pack 37.2% · water 24-pack 9.9% (synthetic). Matches the sandbox within normal run-to-run variation.
 - **Status:** PASS — **VERIFIED**.
 
-## Phase 04–08
+## Phase 04 — Lakebase (VERIFIED; copy-back to Delta tested with the app)
+- **E-0401 (workspace, 2026-11-12 23:23 UTC):** Lakebase project `promo-copilot` (Postgres 17, production branch, scale to zero). `src/lakebase/02_scenario_tables.sql` ran 11/11 statements: schema, `promo_scenario`, `promo_scenario_line` (saved prediction + model version), `scenario_status_history`, row-level security policy, indexes; smoke row returned (B_NORTH, draft, version 1). Note: the table owner bypasses RLS, so isolation is tested separately (E-0402).
+- **E-0402 RLS isolation (workspace, 2026-11-12):** attempt 1 FAIL — as Laura, `B_SOUTH` saw 1 row even with `FORCE`; cause: her role has `rolbypassrls = t`. Attempt 2 as ordinary role `rls_tester` (no bypass, SELECT only): `B_SOUTH` sees **0**, `B_NORTH` sees **1** — PASS. The app's service principal must be a non-bypass role.
+
+## Phase 05–08
 PENDING.

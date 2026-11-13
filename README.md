@@ -12,7 +12,7 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 | Lakeflow | Bronze → silver (expectations) → gold, incl. D1 baseline and net lift | `src/lakeflow/` | Verified |
 | Unity Catalog | Bottler row filter, governed ROI function, registered models | `src/uc/` | Verified (second-user test pending) |
 | ML / Gen AI | Lift model (LightGBM vs. log-log), governed ROI function | `notebooks/03_train_lift_models.py`, `src/uc/01_promo_roi.sql`, `src/lakeflow/04_roi.sql` | Verified |
-| Lakebase | Promo scenarios, approvals, saved predictions | — | Planned |
+| Lakebase | Promo scenarios, approvals, saved predictions | `src/lakebase/` | Verified |
 | Databricks App | Promo Planner for analysts | — | Planned |
 | Genie | Natural-language questions on gold tables | — | Planned |
 
