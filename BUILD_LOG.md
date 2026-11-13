@@ -10,7 +10,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 02 | Unity Catalog governance | `src/uc/`, row filter | IN_PROGRESS | E-0203, E-0204 |
 | 03 | ML / Gen AI | D2 models, `promo_roi()` | VERIFIED | E-0303 |
 | 04 | Lakebase serving | D4 scenarios | VERIFIED | E-0401, E-0402 |
-| 05 | Databricks App | Promo Planner | NOT_STARTED | — |
+| 05 | Databricks App | Promo Planner | IN_PROGRESS | E-0501 |
 | 06 | Genie Agent | Space over gold | NOT_STARTED | — |
 | 07 | End-to-end test | hero scenario | NOT_STARTED | — |
 | 08 | Deck + roleplay | deck PDF | NOT_STARTED | — |
@@ -48,6 +48,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S001 (11-09/10, planning):** chose Promo Lift & ROI Copilot for CONA's TPO priority; decided D1–D4. Removed competitor adjustment from D1 (kept as production note).
 - **S002 (11-11, data):** fictional catalog, 157 weeks incl. week 53; first run failed 3 checks, tuned economics, 10/10.
 - **S003 (11-11, Lakeflow + UC):** SQL pipeline with expectations and row filter; sandbox test found a CAST bug; D1 v1 lost to simpler baselines on truth, Laura chose v2; workspace pipeline 18/18 green.
+- **S007 (11-12, Phase 05):** trimmed generator modules and training notebook (~2K saved); wrote Streamlit app with Lakebase resource; hero flow: score → save → list.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.

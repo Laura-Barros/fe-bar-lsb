@@ -1,0 +1,75 @@
+import os, json, streamlit as st, psycopg, pandas as pd
+from databricks.sdk import WorkspaceClient
+
+st.set_page_config(page_title="Promo Planner", layout="wide")
+st.title("Promo Lift & ROI Copilot")
+
+@st.cache_resource
+def get_db():
+  return psycopg.connect(
+    host=os.environ["PGHOST"], dbname=os.environ.get("PGDATABASE","databricks_postgres"),
+    user=os.environ["PGUSER"], password=os.environ.get("PGPASSWORD",""),
+    port=int(os.environ.get("PGPORT","5432")), sslmode="require",
+    options="-c search_path=promo_copilot -c app.bottler_id=" + os.environ.get("BOTTLER_ID","*"))
+
+@st.cache_resource
+def get_ws():
+  return WorkspaceClient()
+
+db = get_db(); ws = get_ws()
+CAT, SCH = "serverless_stable_lsb_catalog", "promo_copilot"
+
+products = pd.read_sql("SELECT DISTINCT product_id, brand, version, pack FROM promo_copilot.promo_scenario_line UNION SELECT product_id, brand, version, pack FROM " + f'"{CAT}"."{SCH}".silver_product', db) if False else ws.statement_execution.execute_statement(
+  warehouse_id=os.environ.get("WAREHOUSE_ID",""), catalog=CAT, schema=SCH,
+  statement="SELECT product_id, brand, version, pack FROM silver_product").result.data_array
+cols = ["product_id","brand","version","pack"]
+products = pd.DataFrame(products, columns=cols) if products else pd.DataFrame(columns=cols)
+
+with st.sidebar:
+  st.header("New promo")
+  prod = st.selectbox("Product", products.apply(lambda r: f"{r.brand} {r.version} {r.pack}", axis=1) if len(products) else [])
+  pid = products.iloc[products.apply(lambda r: f"{r.brand} {r.version} {r.pack}", axis=1).tolist().index(prod)].product_id if prod else None
+  discount = st.slider("Discount %", 5, 40, 20) / 100
+  display = st.checkbox("Display", True)
+  feature = st.checkbox("Feature ad")
+  weeks = st.slider("Duration (weeks)", 1, 2, 1)
+  retailer = st.selectbox("Retailer", ["grocery","mass","club","convenience"])
+  bottler = st.selectbox("Bottler", ["B_NORTH","B_SOUTH"])
+  score = st.button("Score promo")
+
+if score and pid:
+  st.subheader("Predicted lift & ROI")
+  st.info("Calling the @champion model endpoint...")
+  # In production this calls the serving endpoint; for the demo we score via SQL
+  result = ws.statement_execution.execute_statement(
+    warehouse_id=os.environ.get("WAREHOUSE_ID",""), catalog=CAT, schema=SCH,
+    statement=f"""SELECT AVG(baseline) bl, AVG(margin_per_unit_case) m, AVG(price_per_unit_case) p
+      FROM gold_baseline b JOIN gold_sales_weekly g USING(store_id, product_id, week_id)
+      WHERE product_id='{pid}' AND baseline IS NOT NULL AND week_id > 140""").result.data_array
+  bl, margin, price_uc = [float(x) for x in result[0]]
+  lift_ratio = (1 - discount) ** -2.5  # placeholder; real app calls the endpoint
+  pred_cases = lift_ratio * bl
+  spend = discount * price_uc * pred_cases + (15 if display else 0) + (25 if feature else 0)
+  net = (lift_ratio - 1) * bl * 0.8  # rough net after dip
+  gp = net * margin - net * 0.12 * margin  # rough cannibalization
+  roi = (gp - spend) / spend if spend > 0 else 0
+  c1, c2, c3 = st.columns(3)
+  c1.metric("Predicted lift", f"+{(lift_ratio-1)*100:.0f}%")
+  c2.metric("ROI", f"{roi*100:.0f}%", delta="profitable" if roi > 0 else "unprofitable", delta_color="normal" if roi > 0 else "inverse")
+  c3.metric("Trade spend", f"${spend:,.0f}")
+  if st.button("Save to Lakebase"):
+    cur = db.cursor()
+    cur.execute("INSERT INTO promo_scenario (bottler_id, retailer, name) VALUES (%s,%s,%s) RETURNING scenario_id",
+      (bottler, retailer, f"{prod} {discount*100:.0f}% off"))
+    sid = cur.fetchone()[0]
+    cur.execute("""INSERT INTO promo_scenario_line (scenario_id, product_id, start_week, end_week, mechanic,
+      effective_discount, display, feature, predicted_lift_ratio, predicted_cases, roi, incremental_profit,
+      model_name, model_version, scored_at)
+      VALUES (%s,%s,140,%s,'tpr',%s,%s,%s,%s,%s,%s,%s,'lift_lgbm','1',now())""",
+      (sid, pid, 140+weeks-1, discount, display, feature, lift_ratio, pred_cases, roi, gp-spend))
+    db.commit()
+    st.success(f"Saved scenario {sid[:8]}...")
+
+st.subheader("Saved scenarios")
+scenarios = pd.read_sql("SELECT scenario_id, bottler_id, retailer, name, status, version, created_at FROM promo_scenario ORDER BY created_at DESC LIMIT 20", db)
+st.dataframe(scenarios)

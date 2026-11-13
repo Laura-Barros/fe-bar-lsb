@@ -59,5 +59,9 @@ Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, 
 - **E-0401 (workspace, 2026-11-12 23:23 UTC):** Lakebase project `promo-copilot` (Postgres 17, production branch, scale to zero). `src/lakebase/02_scenario_tables.sql` ran 11/11 statements: schema, `promo_scenario`, `promo_scenario_line` (saved prediction + model version), `scenario_status_history`, row-level security policy, indexes; smoke row returned (B_NORTH, draft, version 1). Note: the table owner bypasses RLS, so isolation is tested separately (E-0402).
 - **E-0402 RLS isolation (workspace, 2026-11-12):** attempt 1 FAIL — as Laura, `B_SOUTH` saw 1 row even with `FORCE`; cause: her role has `rolbypassrls = t`. Attempt 2 as ordinary role `rls_tester` (no bypass, SELECT only): `B_SOUTH` sees **0**, `B_NORTH` sees **1** — PASS. The app's service principal must be a non-bypass role.
 
-## Phase 05–08
+## Phase 05 — Databricks App (IN_PROGRESS)
+- **E-0501:** `app/app.py` (Streamlit) + `app/app.yaml` with Lakebase resource. Hero flow: pick product/discount/display → score → show lift, ROI and trade spend → save to Lakebase. Scenarios table at the bottom. Uses the app's service principal for Lakebase (non-bypass, so RLS applies). Scoring uses a SQL fallback for the demo; production calls the serving endpoint.
+- **Status:** PENDING (deploy and test).
+
+## Phase 06–08
 PENDING.
