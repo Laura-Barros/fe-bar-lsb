@@ -10,7 +10,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 02 | Unity Catalog governance | `src/uc/`, row filter | IN_PROGRESS | E-0203, E-0204 |
 | 03 | ML / Gen AI | D2 models, `promo_roi()` | VERIFIED | E-0303 |
 | 04 | Lakebase serving | D4 scenarios | VERIFIED | E-0401, E-0402 |
-| 05 | Databricks App | Promo Planner | IN_PROGRESS | E-0501 |
+| 05 | Databricks App | Promo Planner | VERIFIED | E-0501 |
 | 06 | Genie Agent | Space over gold | NOT_STARTED | — |
 | 07 | End-to-end test | hero scenario | NOT_STARTED | — |
 | 08 | Deck + roleplay | deck PDF | NOT_STARTED | — |
@@ -49,7 +49,8 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S002 (11-11, data):** fictional catalog, 157 weeks incl. week 53; first run failed 3 checks, tuned economics, 10/10.
 - **S003 (11-11, Lakeflow + UC):** SQL pipeline with expectations and row filter; sandbox test found a CAST bug; D1 v1 lost to simpler baselines on truth, Laura chose v2; workspace pipeline 18/18 green.
 - **S007 (11-12, Phase 05):** trimmed generator modules and training notebook (~2K saved); wrote Streamlit app with Lakebase resource; hero flow: score → save → list.
-- **S008 (11-13, Phase 05 deploy):** deployed app returned "App not available" (502). Fixed in order: hard-coded Streamlit port 8501 removed from `app.yaml`; Lakebase connection now uses an OAuth token from `/api/2.0/postgres/credentials` (empty password failed; preinstalled SDK 0.33 lacked the postgres API, so SDK floor set to >=0.60); `WAREHOUSE_ID` mapped from the `sql-warehouse` resource; app service principal granted `USE CATALOG`/`USE SCHEMA`/`SELECT`. Score promo then returned NULL because the gold-table row filter hides all rows from a principal not in `bottler_access` (service principal must be mapped to `*`).
+- **S008 (11-13, Phase 05 deploy):** deployed app returned "App not available" (502). Fixed in order: hard-coded port 8501 in `app.yaml`; empty Lakebase password (now an OAuth token via REST, SDK floor >=0.60); `WAREHOUSE_ID` mapped from the SQL warehouse resource; app service principal granted UC read access; `NULL` scores because the gold-table row filter hid all rows from the service principal (mapped to `*` in `bottler_access`); Save button never ran because it sat inside the Score branch (result now in `st.session_state`). Friendly messages added for empty or failed queries.
+- **S009 (11-13, Phase 05 model):** app used a placeholder lift formula while saving rows as `lift_lgbm`. Created serving endpoint `promo-lift-champion` (`lift_lgbm` v1, scale-to-zero), attached it to the app, and rewired scoring to call it with the notebook's smearing and per-pack ROI terms. Updating app resources cleared its git link; restored it and redeployed from git (`374729b`). Commits from this session were first authored under a different identity and rewritten to the repo's `Laura-Barros` author before the final push.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.
