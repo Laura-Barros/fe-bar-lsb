@@ -70,7 +70,7 @@ display(written)
 
 # COMMAND ----------
 
-# 5. Validation: 10 checks (record results in evidence/PHASE_01.md)
+# 5. Validation: 10 checks (results in EVIDENCE.md, E-0102)
 roi = out.true_event_roi(CFG)
 os.makedirs(os.path.join(CFG['paths']['truth'], 'truth_promo_roi'), exist_ok=True)
 roi.to_csv(os.path.join(CFG['paths']['truth'], 'truth_promo_roi', 'truth_promo_roi.csv'), index=False)

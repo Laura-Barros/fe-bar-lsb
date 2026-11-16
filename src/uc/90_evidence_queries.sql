@@ -1,4 +1,4 @@
--- Run in the SQL editor AFTER the pipeline run; paste results into evidence/PHASE_02.md (E-0203).
+-- Run in the SQL editor AFTER the pipeline run; results are recorded in EVIDENCE.md (E-0203, E-0702).
 USE CATALOG serverless_stable_lsb_catalog;
 USE SCHEMA promo_copilot;
 
