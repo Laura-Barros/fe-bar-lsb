@@ -16,17 +16,13 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 | Databricks App | Promo Planner for analysts; lift from the served `@champion` model | `app/` | Verified |
 | Genie | Natural-language questions on gold tables | Space `01f1dfaeb33b1d869fd5c35991cd1ff5` (D5) | Verified |
 
-## Key results so far
-- Generator: 244,920 store-product-weeks, 10/10 checks. Pipeline: 18 datasets, 0 rows dropped.
-- Lift model (D2): error 0.202 vs. 0.254 (log-log) and 0.466 (naïve); profitable vs. unprofitable called correctly 71% of the time.
-- ROI (D3): only 41% of promos pay back (synthetic). Baseline (D1): error 0.112, tested against ground truth.
+## Synthetic data
+Seeded (42) with known true effects, so every decision is scored against ground truth (`config.yaml`, `src/generation/`, `notebooks/01_generate_data.py`). **Scope:** 157 weeks from 2024-01-01, 2 bottlers, 60 stores (grocery, mass, club, convenience), 26 products (3 fictional brands × Regular/Zero × 4 packs, plus 2 water controls), about 245K store-product-weeks. **Built in:** trend and a brand shock, seasonality, 7 holidays, price sensitivity by pack, display and feature effects, promo fatigue, a 2-week forward-buying dip, same-brand cannibalization, a 6× lift cap, stock-outs and a store remodel. **Planted:** Classic Cola 12-pack at 40% off with display and feature on every July 4th and Thanksgiving (all lose money), plus 16 overlap cases. **Truth** (baseline, lift, dip, cannibalization, `truth_promo_roi`) sits in a separate Volume and is never used for training. **Tuning:** the first config gave 7.9% profitable promos; lower price sensitivity, halved COGS and 10–30% price cuts gave 35% (T-0101–0103).
 
 ## Repo guide
-- `DECISIONS.md` — design decisions D1–D5, options rejected and trade-offs
+- `DECISIONS.md` — design decisions D1–D6, options rejected and trade-offs
 - `EVIDENCE.md` — run results, readable as text
-- `BUILD_LOG.md` — phases, test log, open issues, journal
-- `SYNTHETIC_DATA.md` — what the generator builds and why
-- `AGENTS.md` — build rules
+- `BUILD_LOG.md` — build rules, phases, test log, open issues, AI tools used, journal
 
 ## How to run
 1. Create schema `promo_copilot` with Volumes `landing` and `truth` in your catalog; update `paths` in `config.yaml`.

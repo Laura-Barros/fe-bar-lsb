@@ -5,7 +5,7 @@
 # ///
 # MAGIC %md
 # MAGIC # 01_generate_data — synthetic bottler sales and promotions
-# MAGIC Logic lives in `src/generation/`; parameters in `config.yaml`; design in `SYNTHETIC_DATA.md`. Truth is written separately and never used for training.
+# MAGIC Logic lives in `src/generation/`; parameters in `config.yaml`; design in `README.md`. Truth is written separately and never used for training.
 
 # COMMAND ----------
 

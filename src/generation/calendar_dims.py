@@ -1,4 +1,4 @@
-"""Calendar with moving holidays, bottlers, stores, products, price/cost. See SYNTHETIC_DATA.md."""
+"""Calendar with moving holidays, bottlers, stores, products, price/cost. See README.md."""
 from datetime import date, timedelta
 from dateutil.easter import easter
 import numpy as np
