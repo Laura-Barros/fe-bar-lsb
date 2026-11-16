@@ -13,7 +13,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 05 | Databricks App | Promo Planner | VERIFIED | E-0501 |
 | 06 | Genie Agent | Space over gold, D5 | VERIFIED | E-0601 |
 | 07 | End-to-end test | hero scenario | VERIFIED | E-0701 |
-| 08 | Deck + roleplay | deck PDF | NOT_STARTED | — |
+| 08 | Deck + roleplay | 12-slide deck, talking points (kept outside the repo) | IN_PROGRESS | — |
 
 ## Test log
 | ID | Date | Test | Result |
@@ -43,8 +43,8 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | ID | Issue | Next action |
 |---|---|---|
 | Q-001 | Detailed scoring rubric not published | Ask in #fe-specialization |
-| Q-002 | Lakebase, Apps, Genie, Serving not yet confirmed | Check at Phase 03–04 start |
-| Q-004 | Repo size vs. 90K scorer limit | Consolidated docs 11-11; keep each new file lean |
+| Q-004 | Repo ~98.4K characters vs. 90K scorer limit (11-16) | Trim options costed; ask whether going over drops or truncates files; cuts on hold |
+| Q-005 | How the FE Bar is submitted | Ask FE Bar contact with Q-004 |
 
 ## Journal
 - **S001 (11-09/10, planning):** chose Promo Lift & ROI Copilot for CONA's TPO priority; decided D1–D4. Removed competitor adjustment from D1 (kept as production note).
@@ -56,6 +56,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S010 (11-13, Phase 06):** built the Genie space (five gold tables, instruction, six validated example SQLs and benchmarks). First benchmark run scored 1 GOOD, 2 NEEDS_REVIEW, 3 BAD, all from rounding, percent-vs-fraction and extra NULL filters, not logic; added formatting conventions to the instruction and re-ran: 6/6 GOOD. Five unseen questions matched independent SQL. Evidence file trimmed to stay under 9,000 characters (8,913).
 - **S011 (11-13, Phase 07):** ran the hero scenario (planted losing-holiday promo) through data, model, ROI and Genie. Found Genie searching `'12-pack'` instead of `12pk_can`, returned 0 rows; fixed in the space instruction, benchmarks still 6/6. Model and data agree on the sign but understate the loss (−15…−22% and −4% vs. true −56%). Removed a duplicate SQL file, a scratch notebook, the rubric copy and the stock `.gitignore` to reduce repo size (still ~97K characters vs. the 90K limit; decision on further cuts held). Deleted the temporary workspace copy `promo-planner-src`. App UI check with the hero inputs matched the expected values.
 - **S012 (11-16, Phase 02):** second-user row-filter test run by Jonathan Gordon: sees only `B_NORTH` in `gold_promo_roi` and `gold_sales_weekly`. Test mapping row removed from `bottler_access`.
+- **S013 (11-16, Phase 08):** built a 12-slide deck on the Databricks Corporate template (validator 0 issues; retitled the hero slide from "do not run it" to "predicts a loss" because the data-derived ROI is only −4%) and a talking-points file with hard questions and a "do not claim" list; PDF, deck and notes stay outside the repo. The template ID in the Slides skill was stale, so a colleague-owned builder copy was used. Deck review and roleplay still open.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.
