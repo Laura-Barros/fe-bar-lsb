@@ -23,7 +23,7 @@ Rule: a requirement is `VERIFIED` only with a real workspace run recorded here. 
 | At lift cap | < 5% | 4.2% |
 | Reduction-capped weeks | < 2% | 0.95% |
 
-Share of normal promos profitable by discount band (display-only / ≤15% / 15–25% / 25–35% / >35%): 12-pack 0.25/0/0/0/0 · 2L 0.18/0/0/0/0 · 6-pack minis 0.96/0.58/0.67/0.62/0.01 · 20oz 0.98/0.65/0.73/0.75/0.56 · water 24-pack 0.35/0.03/0.02/0/0. **Story:** take-home packs rarely pay back because the discount is paid on high baseline volume.
+Normal promos profitable by discount band (display-only / ≤15 / 15–25 / 25–35 / >35%): 12-pack 0.25/0/0/0/0 · 2L 0.18/0/0/0/0 · 6-pack minis 0.96/0.58/0.67/0.62/0.01 · 20oz 0.98/0.65/0.73/0.75/0.56 · water 24-pack 0.35/0.03/0.02/0/0. **Story:** take-home packs rarely pay back because the discount is paid on high baseline volume.
 - **Refactor check (sandbox, T-0104):** `src/generation/` modules vs. original notebook, same seed → 16/16 CSV files identical.
 
 ## Phase 02 — Lakeflow + Unity Catalog (VERIFIED)
@@ -33,16 +33,8 @@ Share of normal promos profitable by discount band (display-only / ≤15% / 15�
 - **E-0204 Row filter (workspace, 2026-11-16):** a colleague (second user) mapped to `B_NORTH` in `bottler_access`; `current_user()` returned their own email; `gold_promo_roi` → `B_NORTH` 16,561 only (`B_SOUTH` 17,348 hidden); `gold_sales_weekly` → `B_NORTH` 122,460 only (half of 244,920) — PASS.
 
 ## Phase 03 — ML + ROI (VERIFIED)
-- **E-0301 (sandbox, D3 actual ROI, `src/lakeflow/04_roi.sql`):** first version counted every sister shortfall vs. baseline as cannibalization → 2.4× the true amount, ROI far too low. Revised: subtract the noise floor from weeks with no same-brand promo → 0.60× truth. All 33,876 promos scored; 40% profitable (truth 35%); ROI sign agrees with truth on 63%; planted holiday promos flagged as losing 58% (69% from year 2).
-- **E-0302 (sandbox, D2, `notebooks/03_train_lift_models.py`):** time-based split, train weeks 9–104 (20,096 promos), validation 105–117 (2,949), test 118–156 (8,980).
-
-| Model | Lift WAPE | Bias | ROI sign accuracy |
-|---|---|---|---|
-| Naïve (mean by mechanic × pack) | 0.463 | +8.1% | 0.528 |
-| Log-log regression | 0.250 | +6.6% | 0.654 |
-| **LightGBM** (162 rounds, monotone in discount) | **0.192** | +5.8% | **0.710** |
-
-Champion rule → LightGBM `@champion`, log-log `@challenger`. Versus true lift: LightGBM 0.122, log-log 0.169. Thin history (<3 past promos of that type, 2,337 test promos): LightGBM still better (0.160 vs. 0.248), so fallback routing is **not** used (D2 updated). Saved model reloads with identical predictions.
+- **E-0301 (sandbox, D3 actual ROI, `src/lakeflow/04_roi.sql`):** first version counted every sister shortfall vs. baseline as cannibalization → 2.4× the true amount, ROI far too low. Revised: subtract the noise floor from weeks with no same-brand promo → 0.60× truth. 40% profitable (truth 35%); ROI sign agrees with truth on 63%; planted holiday promos flagged as losing 58% (69% from year 2).
+- **E-0302 (sandbox, D2, `notebooks/03_train_lift_models.py`):** time-based split (train weeks 9–104, validation 105–117, test 118–156). LightGBM beat log-log and naïve: lift WAPE 0.192 vs. 0.250 vs. 0.463, ROI sign accuracy 0.710 vs. 0.654 vs. 0.528; versus true lift 0.122 vs. 0.169. Thin history (<3 past promos): 0.160 vs. 0.248, so no fallback routing (D2).
 - **E-0303 (workspace, 2026-11-12 12:16 PM PT):** pipeline with `04_roi.sql` built `gold_promo_roi` (33,909 promos). Notebook `03_train_lift_models.py`, MLflow run `3129d997d351409da8525e1cbd801e82`:
 
 | Model | Lift WAPE | Bias | ROI sign accuracy |
@@ -71,5 +63,6 @@ Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, 
   **Limitations:** benchmarks equal the example questions (weak generalization test); answers run as the asking user, so the row filter applies; no `gold_approved_promo_plan` yet, so no planned-vs-actual answers.
 - **Status:** VERIFIED.
 
-## Phase 07 — End-to-end (VERIFIED); Phase 08 pending
-- **E-0701 (workspace, 2026-11-13 3:30 PM PT):** hero = Classic Cola Regular 12-pack, 40% off, display + feature, 1 week, holiday (planted `losing_holiday`, 354 events). **Truth** (`truth_promo_roi`): 100% lose, median ROI −56%, median trade spend $796. `gold_promo_roi` (estimated from sales): 62% lose, median −4%. **Model + ROI** (endpoint, notebook formula, app inputs): lift ×5.5, ROI −22%, spend $731; holiday flag on: ×7.2–7.7, ROI −15% to −16%; measured lift ×6.7. **Genie:** worst brand + pack on holiday promos → Pure Spring Water 24pk (286, −6,182), matches my SQL; "Classic Cola 12-pack … holidays" first returned 0 (pack is stored as `12pk_can`); after adding column values to the instruction: 354 promos, 61.9% lost money, matches; benchmark run `01f1dfba171317cab40113a51f155338` 6/6. **App:** Laura's UI run with these inputs matched the expected lift (+451%), ROI (−22%) and spend; save shown in E-0501. **Limits:** sign right everywhere, loss size understated (−15…−22% vs. true −56%); app has no holiday input.
+## Phase 07 — End-to-end (VERIFIED)
+- **E-0701 (workspace, 2026-11-13 3:30 PM PT):** hero = Classic Cola Regular 12-pack, 40% off, display + feature, 1 week, holiday (planted `losing_holiday`, 354 events). **Truth** (`truth_promo_roi`): 100% lose, median ROI −56%, median trade spend $796. `gold_promo_roi` (estimated from sales): 62% lose, median −4%. **Model + ROI** (endpoint, notebook formula, app inputs): lift ×5.5, ROI −22%, spend $731; holiday flag on: ×7.2–7.7, ROI −15% to −16%; measured lift ×6.7. **Genie:** worst brand + pack on holiday promos → Pure Spring Water 24pk; "Classic Cola 12-pack … holidays" first returned 0 (pack is stored as `12pk_can`); after adding column values to the instruction: 354 promos, 61.9% lost money, matches; benchmark run `01f1dfba171317cab40113a51f155338` 6/6. **App:** Laura's UI run with these inputs matched the expected lift (+451%), ROI (−22%) and spend; save shown in E-0501. **Limits:** sign right everywhere, loss size understated (−15…−22% vs. true −56%); app has no holiday input.
+- **E-0702 (workspace, 2026-11-16):** `src/uc/90_evidence_queries.sql` #5 on `gold_promo_roi`, three fiscal years (33,909 promos). Trade spend $13.05M (≈$4.3M a year); $7.42M (56.9%) on promos that lost money, rising from 50% (2024) to 60% (2025, 2026); net incremental profit −$1.29M (−$9.9 per $100); losers lost $3.18M, winners earned $1.89M. Generator truth (`truth_promo_roi`): −$1.98M on $13.49M, 62% on losers, so measured figures are conservative. Basis for D6.

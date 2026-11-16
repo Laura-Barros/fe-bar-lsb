@@ -44,5 +44,19 @@ The discount is paid on baseline volume too — the main reason promos lose mone
 
 **Trade-offs:** Genie runs as the asking user, so the D3/D4 row filter applies (good for bottler separation; others need a `bottler_access` row). Formatting conventions were added after a first benchmark run scored 1/6 on rounding and scale differences, not wrong logic (E-0601). Benchmarks repeat the example questions, so unseen questions were also checked. The instruction also lists exact pack and brand values, after the end-to-end test found Genie filtering on `'12-pack'` (E-0701). Planned vs. actual waits for `gold_approved_promo_plan`.
 
+## D6 — Who owns the numbers
+**Decision (proposed, roles to confirm with the customer):** the copilot is sold to two executives at a CONA-style bottler (fictional personas, synthetic data). The **VP, Revenue Growth Management** owns the promotion payback rate and trade-spend ROI and approves the deal book. The **CFO** funds the program and owns trade spend as a share of revenue and its profit impact. Analysts are the daily users, not the buyer. Every headline number is tied to one of these two scorecards.
+
+| Owner | Measured on (assumed) | Our number (3 fiscal years, synthetic, E-0702) |
+|---|---|---|
+| VP RGM | Promotion payback rate | 41% of promos pay back (20,111 of 33,909 lose money) |
+| VP RGM | Trade-spend ROI | −$1.29M on $13.0M, i.e. −$9.9 per $100 |
+| CFO | Trade spend at risk | $7.4M of $13.0M (57%) went to promos that lost money; about $2.5M a year; $57 of every $100 |
+| CFO | Profit impact | Losing promos lost $3.18M (about $1.05M a year): an upper bound on savings, assuming perfect foresight |
+
+**Measured vs. projected:** all figures are measured with the governed ROI function; the recoverable amount is an upper bound, not a forecast. Generator truth is worse (−$1.98M on $13.49M; 62% of spend on losers), so the measured figures are conservative.
+**Rejected:** analyst-only framing (no budget owner); naming a real executive (no customer engagement; synthetic data).
+**Trade-offs:** dollars come from 60 stores and 2 bottlers, so the per-$100 view is what should carry to a real customer.
+
 ## Production roadmap
 Competitor promos (D1) · hierarchical Bayesian with uncertainty (D2) · full P&L, halo, cross-brand cannibalization (D3) · CDC Lakebase → Delta (D4).

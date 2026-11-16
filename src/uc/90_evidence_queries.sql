@@ -29,3 +29,13 @@ GROUP BY ROLLUP (b.baseline_method) ORDER BY 1;
 SELECT pack, COUNT(*) promos, ROUND(AVG(CAST(profitable AS INT)), 3) share_profitable, ROUND(MEDIAN(roi), 3) median_roi,
   ROUND(SUM(incremental_profit), 0) total_incremental_profit, ROUND(SUM(trade_spend), 0) total_trade_spend
 FROM gold_promo_roi GROUP BY ROLLUP (pack) ORDER BY 1;
+
+-- 5. Executive view (D6, E-0702): trade spend, spend on promos that lost money, net result, by fiscal year
+SELECT COALESCE(CAST(c.fiscal_year AS STRING), 'all years') fiscal_year, COUNT(*) promos,
+  ROUND(SUM(r.trade_spend), 0) trade_spend,
+  ROUND(SUM(CASE WHEN r.roi <= 0 THEN r.trade_spend ELSE 0 END), 0) spend_on_losing_promos,
+  ROUND(SUM(CASE WHEN r.roi <= 0 THEN r.trade_spend ELSE 0 END) / SUM(r.trade_spend), 3) share_at_risk,
+  ROUND(SUM(r.incremental_profit), 0) net_incremental_profit,
+  ROUND(SUM(CASE WHEN r.roi <= 0 THEN r.incremental_profit ELSE 0 END), 0) loss_on_losing_promos
+FROM gold_promo_roi r JOIN silver_calendar c ON c.week_id = r.start_week
+GROUP BY ROLLUP (c.fiscal_year) ORDER BY c.fiscal_year NULLS LAST;

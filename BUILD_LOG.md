@@ -13,7 +13,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | 05 | Databricks App | Promo Planner | VERIFIED | E-0501 |
 | 06 | Genie Agent | Space over gold, D5 | VERIFIED | E-0601 |
 | 07 | End-to-end test | hero scenario | VERIFIED | E-0701 |
-| 08 | Deck + roleplay | 12-slide deck, talking points (kept outside the repo) | IN_PROGRESS | — |
+| 08 | Deck + roleplay | executive deck v2 and talking points (kept outside the repo) | IN_PROGRESS | — |
 
 ## Test log
 | ID | Date | Test | Result |
@@ -58,6 +58,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S012 (11-16, Phase 02):** second-user row-filter test run by a colleague mapped to `B_NORTH`: sees only `B_NORTH` in `gold_promo_roi` and `gold_sales_weekly`. Test mapping row removed from `bottler_access`.
 - **S013 (11-16, Phase 08):** built a 12-slide deck on the Databricks Corporate template (validator 0 issues; retitled the hero slide from "do not run it" to "predicts a loss" because the data-derived ROI is only −4%) and a talking-points file with hard questions and a "do not claim" list; PDF, deck and notes stay outside the repo. The template ID in the Slides skill was stale, so a colleague-owned builder copy was used. Deck review and roleplay still open.
 - **S014 (11-16, pre-submission audit):** D5 approved; README run steps extended to the app and Genie; app's lack of per-user separation stated in E-0501; Phase 04 heading and D4 corrected (copy-back to Delta is not built); colleague name removed from the docs. Deck not required for this phase.
+- **S015 (11-16, FE Bar evaluation feedback):** Industry and Customer Skills were rated Below (Product Exceeds, Build + AI Mindset Meets). Industry: no executive owned the metrics, so D6 names the VP of RGM and the CFO (fictional, assumed scorecards) and ties payback rate, trade-spend ROI and spend at risk to them (E-0702: 57% of $13.0M on promos that lost money); README reframed. Customer Skills: deck rebuilt as 9 executive slides (case, owners, dollars by pack, hero case, governance, next step) plus an appendix holding model error and Genie benchmark detail.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.

@@ -1,9 +1,9 @@
 # fe-bar-lsb — Promo Lift & ROI Copilot
 
-Predicts whether a planned trade promotion will **pay back** for a Coca-Cola-style bottler before it runs, and explains why. Built for bottler Revenue Growth Management (RGM) analysts, aligned to CONA's Trade Promotion Optimization priority. **All data is synthetic**; brands are fictional.
+Predicts whether a planned trade promotion will **pay back** for a Coca-Cola-style bottler before it runs, and explains why. Built for the VP of Revenue Growth Management (owns promo payback rate and trade-spend ROI) and the CFO (owns trade spend at risk), used day to day by RGM analysts, and aligned to CONA's Trade Promotion Optimization priority (D6). **All data is synthetic**; brands are fictional.
 
 ## Problem
-RGM analysts build promo deal books by hand. They can't easily tell which promotions add volume, which only pull purchases forward or shift shoppers between packs, and which lose money once the discount on baseline volume is counted.
+RGM analysts build promo deal books by hand. They can't easily tell which promotions add volume, which only pull purchases forward or shift shoppers between packs, and which lose money once the discount on baseline volume is counted. In the synthetic data, 57% of trade spend ($7.4M of $13.0M over three years, about $2.5M a year) went to promotions that did not pay back (E-0702).
 
 ## Solution (end-to-end on Databricks)
 | Stage | What it does | Where | Status |
