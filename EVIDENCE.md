@@ -8,7 +8,7 @@ Rule: a requirement is `VERIFIED` only with a real workspace run recorded here. 
 
 ## Phase 01 — Synthetic data (VERIFIED)
 - **E-0101 (sandbox, 2026-11-11):** first config failed 3 of 10 checks (7.9% profitable promos, 15.7% at lift cap); tuned config passed 10/10.
-- **E-0102 (workspace, 2026-11-11 5:23 PM PT, serverless, refactored `src/generation/`):** 244,920 store-product-weeks; 7,427,155 unit cases; stock-outs 2,219, remodel 102. Checks 10/10:
+- **E-0102 (workspace, 2026-11-11 5:23 PM PT, refactored `src/generation/`):** 244,920 store-product-weeks; 7,427,155 unit cases; stock-outs 2,219, remodel 102. Checks 10/10:
 
 | Check | Target | Result |
 |---|---|---|
@@ -26,11 +26,11 @@ Rule: a requirement is `VERIFIED` only with a real workspace run recorded here. 
 Share of normal promos profitable by discount band (display-only / ≤15% / 15–25% / 25–35% / >35%): 12-pack 0.25/0/0/0/0 · 2L 0.18/0/0/0/0 · 6-pack minis 0.96/0.58/0.67/0.62/0.01 · 20oz 0.98/0.65/0.73/0.75/0.56 · water 24-pack 0.35/0.03/0.02/0/0. **Story:** take-home packs rarely pay back because the discount is paid on high baseline volume.
 - **Refactor check (sandbox, T-0104):** `src/generation/` modules vs. original notebook, same seed → 16/16 CSV files identical.
 
-## Phase 02 — Lakeflow + Unity Catalog (VERIFIED; row-filter user test pending)
+## Phase 02 — Lakeflow + Unity Catalog (VERIFIED)
 - **E-0201 (sandbox):** silver/gold SQL on generator output; found and fixed a CAST failure on empty `offer_price` (`TRY_CAST(NULLIF(...))`).
 - **E-0202 (sandbox):** D1 v1 vs. true baseline WAPE 0.204, worse than an 8-week average (0.133) → Laura chose v2 (0.112). See D1 in `DECISIONS.md`.
-- **E-0203 (workspace pipeline `promo_copilot_pipeline`, serverless, 2026-11-11):** 18 datasets green, 0 errors/warnings. Rows: bronze/silver/gold sales and `gold_baseline` 244,920; `silver_promo_calendar`, `gold_promo_net_lift` 34,168; `gold_holiday_index` 42. Expectations: 0 rows dropped (promo calendar 4 rules, sales 2 rules). D1 v2 vs. truth (`src/uc/90_evidence_queries.sql`): WAPE 0.112, bias −3.3%; holiday weeks 0.110.
-- **E-0204 Row filter:** second user mapped to `B_NORTH` sees only Bottler North — PENDING.
+- **E-0203 (workspace pipeline `promo_copilot_pipeline`, 2026-11-11):** 18 datasets green, 0 errors/warnings. Rows: bronze/silver/gold sales and `gold_baseline` 244,920; `silver_promo_calendar`, `gold_promo_net_lift` 34,168; `gold_holiday_index` 42. Expectations: 0 rows dropped (promo calendar 4 rules, sales 2 rules). D1 v2 vs. truth (`src/uc/90_evidence_queries.sql`): WAPE 0.112, bias −3.3%; holiday weeks 0.110.
+- **E-0204 Row filter (workspace, 2026-11-16):** second user jonathan.gordon@databricks.com mapped to `B_NORTH` in `bottler_access`; his `current_user()` returned his email; `gold_promo_roi` → `B_NORTH` 16,561 only (`B_SOUTH` 17,348 hidden); `gold_sales_weekly` → `B_NORTH` 122,460 only (half of 244,920) — PASS. Mapping row removed afterwards.
 
 ## Phase 03 — ML + ROI (VERIFIED)
 - **E-0301 (sandbox, D3 actual ROI, `src/lakeflow/04_roi.sql`):** first version counted every sister shortfall vs. baseline as cannibalization → 2.4× the true amount, ROI far too low. Revised: subtract the noise floor from weeks with no same-brand promo → 0.60× truth. All 33,876 promos scored; 40% profitable (truth 35%); ROI sign agrees with truth on 63%; planted holiday promos flagged as losing 58% (69% from year 2).
@@ -43,7 +43,7 @@ Share of normal promos profitable by discount band (display-only / ≤15% / 15�
 | **LightGBM** (162 rounds, monotone in discount) | **0.192** | +5.8% | **0.710** |
 
 Champion rule → LightGBM `@champion`, log-log `@challenger`. Versus true lift: LightGBM 0.122, log-log 0.169. Thin history (<3 past promos of that type, 2,337 test promos): LightGBM still better (0.160 vs. 0.248), so fallback routing is **not** used (D2 updated). Saved model reloads with identical predictions.
-- **E-0303 (workspace, 2026-11-12 12:16 PM PT, serverless):** pipeline with `04_roi.sql` built `gold_promo_roi` (33,909 promos). Notebook `03_train_lift_models.py`, MLflow run `3129d997d351409da8525e1cbd801e82`:
+- **E-0303 (workspace, 2026-11-12 12:16 PM PT):** pipeline with `04_roi.sql` built `gold_promo_roi` (33,909 promos). Notebook `03_train_lift_models.py`, MLflow run `3129d997d351409da8525e1cbd801e82`:
 
 | Model | Lift WAPE | Bias | ROI sign accuracy |
 |---|---|---|---|
@@ -67,8 +67,8 @@ Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, 
 
 ## Phase 06 — Genie (VERIFIED)
 - **E-0601 (workspace, 2026-11-13 2:30 PM PT):** Genie space `01f1dfaeb33b1d869fd5c35991cd1ff5` (warehouse `1e9f679de62b35cc`) over `gold_promo_roi`, `gold_promo_net_lift`, `gold_sales_weekly`, `gold_baseline`, `gold_holiday_index`; one text instruction, 6 example SQLs, 6 benchmarks, each SQL run first (D5).
-  Benchmark run 1 (`01f1dfaedef51e8a8efcfe8ca5c89496`): 1 GOOD, 2 NEEDS_REVIEW, 3 BAD. Logic matched in all six; verdicts came from no `ROUND`, one share as a percent and extra `IS NOT NULL` filters, so I added formatting conventions. Run 2 (`01f1dfaf1cb91b1db8eccf0870c7257b`): 6/6 GOOD. Five unseen questions matched my own SQL (e.g. B_SOUTH 17,348 promos, 0.413 profitable).
-  **Limitations:** benchmarks equal the example questions (weak generalization test); answers run as the asking user, so the row filter applies (T-0206 not run); no `gold_approved_promo_plan` yet, so no planned-vs-actual answers.
+  Benchmark run 1 (`01f1dfaedef51e8a8efcfe8ca5c89496`): 1 GOOD, 2 NEEDS_REVIEW, 3 BAD. Logic matched in all six; verdicts came from no `ROUND`, one share as a percent and extra `IS NOT NULL` filters, so I added formatting conventions. Run 2 (`01f1dfaf1cb91b1db8eccf0870c7257b`): 6/6 GOOD. Five unseen questions matched my own SQL.
+  **Limitations:** benchmarks equal the example questions (weak generalization test); answers run as the asking user, so the row filter applies; no `gold_approved_promo_plan` yet, so no planned-vs-actual answers.
 - **Status:** VERIFIED.
 
 ## Phase 07 — End-to-end (VERIFIED); Phase 08 pending

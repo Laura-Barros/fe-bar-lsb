@@ -7,7 +7,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 |---|---|---|---|---|
 | 01 | Raw synthetic dataset | `src/generation/`, `config.yaml` | VERIFIED | E-0102 |
 | 02 | Lakeflow ingest | `src/lakeflow/` | VERIFIED | E-0203 |
-| 02 | Unity Catalog governance | `src/uc/`, row filter | IN_PROGRESS | E-0203, E-0204 |
+| 02 | Unity Catalog governance | `src/uc/`, row filter | VERIFIED | E-0203, E-0204 |
 | 03 | ML / Gen AI | D2 models, `promo_roi()` | VERIFIED | E-0303 |
 | 04 | Lakebase serving | D4 scenarios | VERIFIED | E-0401, E-0402 |
 | 05 | Databricks App | Promo Planner | VERIFIED | E-0501 |
@@ -27,7 +27,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 | T-0203 | 11-11 sandbox | D1 v2 vs. truth | PASS 0.112 |
 | T-0204 | 11-11 workspace | Pipeline run | PASS 18/18, 0 dropped |
 | T-0205 | 11-11 workspace | D1 v2 vs. truth | PASS 0.112 |
-| T-0206 | — | Row filter, second user | NOT_RUN (jonathan.gordon@databricks.com tests week of 11-16; his `B_NORTH` row in `bottler_access` must be removed after) |
+| T-0206 | 11-16 workspace | Row filter, second user (B_NORTH) | PASS (16,561 promos, 122,460 sales rows, no B_SOUTH) |
 | T-0301 | 11-12 sandbox | D3 actual ROI v1 vs. truth | FAIL (cannibalization 2.4×) → noise-floor fix |
 | T-0302 | 11-12 sandbox | D3 actual ROI v2 | PASS (0.60×, sign 63%) |
 | T-0303 | 11-12 sandbox | D2 three models on holdout | PASS LightGBM 0.192 / 0.710 |
@@ -55,6 +55,7 @@ Process (adapted from a colleague's FE Bar kit): plan → build → test → rec
 - **S009 (11-13, Phase 05 model):** app used a placeholder lift formula while saving rows as `lift_lgbm`. Created serving endpoint `promo-lift-champion` (`lift_lgbm` v1, scale-to-zero), attached it to the app, and rewired scoring to call it with the notebook's smearing and per-pack ROI terms. Updating app resources cleared its git link; restored it and redeployed from git (`374729b`). Commits from this session were first authored under a different identity and rewritten to the repo's `Laura-Barros` author before the final push.
 - **S010 (11-13, Phase 06):** built the Genie space (five gold tables, instruction, six validated example SQLs and benchmarks). First benchmark run scored 1 GOOD, 2 NEEDS_REVIEW, 3 BAD, all from rounding, percent-vs-fraction and extra NULL filters, not logic; added formatting conventions to the instruction and re-ran: 6/6 GOOD. Five unseen questions matched independent SQL. Evidence file trimmed to stay under 9,000 characters (8,913).
 - **S011 (11-13, Phase 07):** ran the hero scenario (planted losing-holiday promo) through data, model, ROI and Genie. Found Genie searching `'12-pack'` instead of `12pk_can`, returned 0 rows; fixed in the space instruction, benchmarks still 6/6. Model and data agree on the sign but understate the loss (−15…−22% and −4% vs. true −56%). Removed a duplicate SQL file, a scratch notebook, the rubric copy and the stock `.gitignore` to reduce repo size (still ~97K characters vs. the 90K limit; decision on further cuts held). Deleted the temporary workspace copy `promo-planner-src`. App UI check with the hero inputs matched the expected values.
+- **S012 (11-16, Phase 02):** second-user row-filter test run by Jonathan Gordon: sees only `B_NORTH` in `gold_promo_roi` and `gold_sales_weekly`. Test mapping row removed from `bottler_access`.
 - **S006 (11-12, Phase 04):** Lakebase project, scenario tables, RLS. First isolation test failed because the owner role bypasses RLS; re-tested as an ordinary role and passed.
 - **S005 (11-12, Phase 03):** `promo_roi()` UC function; cannibalization measurement overstated 2.4× in testing, revised with a noise floor; LightGBM beat log-log and naïve on lift and ROI sign accuracy; thin-history fallback dropped after testing. Fixed a SQL window-in-aggregate error, a pandas column clash and a categorical-input mismatch for the served model.
 - **S004 (11-11, refactor + size):** generator split into `src/generation/` (identical output); docs consolidated into `DECISIONS.md`, `EVIDENCE.md`, `BUILD_LOG.md` to stay within the scorer's 90K-character read limit; talking points and long specs moved to the deck.
