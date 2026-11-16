@@ -30,7 +30,7 @@ Share of normal promos profitable by discount band (display-only / ≤15% / 15�
 - **E-0201 (sandbox):** silver/gold SQL on generator output; found and fixed a CAST failure on empty `offer_price` (`TRY_CAST(NULLIF(...))`).
 - **E-0202 (sandbox):** D1 v1 vs. true baseline WAPE 0.204, worse than an 8-week average (0.133) → Laura chose v2 (0.112). See D1 in `DECISIONS.md`.
 - **E-0203 (workspace pipeline `promo_copilot_pipeline`, 2026-11-11):** 18 datasets green, 0 errors/warnings. Rows: bronze/silver/gold sales and `gold_baseline` 244,920; `silver_promo_calendar`, `gold_promo_net_lift` 34,168; `gold_holiday_index` 42. Expectations: 0 rows dropped (promo calendar 4 rules, sales 2 rules). D1 v2 vs. truth (`src/uc/90_evidence_queries.sql`): WAPE 0.112, bias −3.3%; holiday weeks 0.110.
-- **E-0204 Row filter (workspace, 2026-11-16):** second user jonathan.gordon@databricks.com mapped to `B_NORTH` in `bottler_access`; his `current_user()` returned his email; `gold_promo_roi` → `B_NORTH` 16,561 only (`B_SOUTH` 17,348 hidden); `gold_sales_weekly` → `B_NORTH` 122,460 only (half of 244,920) — PASS. Mapping row removed afterwards.
+- **E-0204 Row filter (workspace, 2026-11-16):** a colleague (second user) mapped to `B_NORTH` in `bottler_access`; `current_user()` returned their own email; `gold_promo_roi` → `B_NORTH` 16,561 only (`B_SOUTH` 17,348 hidden); `gold_sales_weekly` → `B_NORTH` 122,460 only (half of 244,920) — PASS.
 
 ## Phase 03 — ML + ROI (VERIFIED)
 - **E-0301 (sandbox, D3 actual ROI, `src/lakeflow/04_roi.sql`):** first version counted every sister shortfall vs. baseline as cannibalization → 2.4× the true amount, ROI far too low. Revised: subtract the noise floor from weeks with no same-brand promo → 0.60× truth. All 33,876 promos scored; 40% profitable (truth 35%); ROI sign agrees with truth on 63%; planted holiday promos flagged as losing 58% (69% from year 2).
@@ -55,14 +55,14 @@ Champion rule → `lift_lgbm` v1 `@champion`, `lift_loglog` v1 `@challenger` (re
 Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, median ROI −0.13, incremental profit −$1.29M on $13.0M trade spend · 20oz 45.6% · 6-pack minis 45.2% · 2L 39.0% · 12-pack 37.2% · water 24-pack 9.9% (synthetic).
 - **Status:** PASS — **VERIFIED**.
 
-## Phase 04 — Lakebase (VERIFIED; copy-back to Delta tested with the app)
+## Phase 04 — Lakebase (VERIFIED; copy-back to Delta not built)
 - **E-0401 (workspace, 2026-11-12 23:23 UTC):** Lakebase project `promo-copilot` (Postgres 17, production branch, scale to zero). `src/lakebase/02_scenario_tables.sql` ran 11/11 statements: schema, `promo_scenario`, `promo_scenario_line` (saved prediction + model version), `scenario_status_history`, row-level security policy, indexes; smoke row returned (B_NORTH, draft, version 1). Note: the table owner bypasses RLS, so isolation is tested separately (E-0402).
 - **E-0402 RLS isolation (workspace, 2026-11-12):** attempt 1 FAIL — as Laura, `B_SOUTH` saw 1 row even with `FORCE`; cause: her role has `rolbypassrls = t`. Attempt 2 as ordinary role `rls_tester` (no bypass, SELECT only): `B_SOUTH` sees **0**, `B_NORTH` sees **1** — PASS. The app's service principal must be a non-bypass role.
 
 ## Phase 05 — Databricks App (VERIFIED)
 - **E-0501 (workspace, 2026-11-13 2:02 PM PT):** app `promo-planner` deployed from git (`main` @ `374729b`, path `app`, deployment `01f1dfade9371e4e9c70a78a69950caf`, SUCCEEDED, RUNNING) with a Lakebase branch, SQL warehouse `1e9f679de62b35cc` and serving endpoint `promo-lift-champion`. Hero flow run in the browser: score → lift, ROI, trade spend → save → row in Saved scenarios (`lift_lgbm` v1). Saved row: scenario `6991e083-1aae-4232-bc01-442242771807`, B_NORTH, grocery, "Classic Cola Regular 20oz 20% off", draft, v1, 2026-11-13 22:00:02 UTC.
   **Model serving:** `promo-lift-champion` serves `lift_lgbm` v1 (`@champion`, scale-to-zero); 20% + display → ≈2.0× lift, 40% + display + feature → ≈5.5×. The app sends the 12 trained features; ROI uses the notebook formula and per-pack rates from `serving_config.json`. First deploy returned HTTP 502; causes and fixes: `BUILD_LOG.md` S008–S009.
-  **Limitations:** cluster (2), recent promos (2) and holiday flag (0) are fixed defaults; mechanic fixed to `tpr`; baseline averages weeks 141–156.
+  **Limitations:** cluster (2), recent promos (2) and holiday flag (0) are fixed defaults; mechanic fixed to `tpr`; baseline averages weeks 141–156. The app runs as a service principal mapped to all bottlers (`BOTTLER_ID=*`): no per-user separation.
 - **Status:** VERIFIED.
 
 ## Phase 06 — Genie (VERIFIED)

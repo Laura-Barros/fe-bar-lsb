@@ -17,11 +17,9 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 | Genie | Natural-language questions on gold tables | Space `01f1dfaeb33b1d869fd5c35991cd1ff5` (D5) | Verified |
 
 ## Key results so far
-- Generator: 244,920 store-product-weeks, 10/10 validation checks.
-- Pipeline: 18 datasets, 0 rows dropped by expectations.
-- Lift model (D2): LightGBM error 0.202 vs. 0.254 (log-log) and 0.466 (naïve); calls profitable vs. unprofitable correctly 71% of the time; registered as `@champion`.
-- ROI (D3): only 41% of promos pay back; take-home packs (12-pack, 2L) least often (synthetic).
-- Baseline (D1): first design lost to simpler methods when tested against ground truth (error 0.204); the revised method reaches **0.112**, and 0.110 on holiday weeks.
+- Generator: 244,920 store-product-weeks, 10/10 checks. Pipeline: 18 datasets, 0 rows dropped.
+- Lift model (D2): error 0.202 vs. 0.254 (log-log) and 0.466 (naïve); profitable vs. unprofitable called correctly 71% of the time.
+- ROI (D3): only 41% of promos pay back (synthetic). Baseline (D1): error 0.112, tested against ground truth.
 
 ## Repo guide
 - `DECISIONS.md` — design decisions D1–D5, options rejected and trade-offs
@@ -37,5 +35,9 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 4. Create an ETL pipeline with the three files in `src/lakeflow/` (default catalog/schema = yours) and run it.
 5. Run `src/uc/90_evidence_queries.sql` to check row counts and baseline accuracy.
 6. Run `src/uc/01_promo_roi.sql`, add `src/lakeflow/04_roi.sql` to the pipeline and run it, then run `notebooks/03_train_lift_models.py`.
+7. Run `src/lakebase/02_scenario_tables.sql` in Lakebase project `promo-copilot` (production branch).
+8. Serve `lift_lgbm@champion` as a scale-to-zero Model Serving endpoint (`promo-lift-champion`).
+9. Deploy `app/` as a Databricks App from this repo (source path `app`) with the Lakebase branch, a SQL warehouse and the endpoint as resources; give its service principal `SELECT` on the schema and a `*` row in `bottler_access`.
+10. Create the Genie space described in D5 (evidence E-0601).
 
 Owner: Laura Barros.
