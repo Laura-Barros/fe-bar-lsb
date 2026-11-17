@@ -27,8 +27,8 @@ Normal promos profitable by discount band (display-only / ≤15 / 15–25 / 25�
 - **Refactor check (sandbox, T-0104):** `src/generation/` modules vs. original notebook, same seed → 16/16 CSV files identical.
 
 ## Phase 02 — Lakeflow + Unity Catalog (VERIFIED)
-- **E-0201 (sandbox):** silver/gold SQL on generator output; found and fixed a CAST failure on empty `offer_price` (`TRY_CAST(NULLIF(...))`).
-- **E-0202 (sandbox):** D1 v1 vs. true baseline WAPE 0.204, worse than an 8-week average (0.133) → Laura chose v2 (0.112). See D1 in `DECISIONS.md`.
+- **E-0201 (sandbox):** silver/gold SQL; found and fixed a CAST failure on empty `offer_price` (`TRY_CAST(NULLIF(...))`).
+- **E-0202 (sandbox):** D1 v1 vs. true baseline WAPE 0.204, worse than an 8-week average (0.133) → Laura chose v2 (0.112).
 - **E-0203 (workspace pipeline `promo_copilot_pipeline`, 2026-11-11):** 18 datasets green, 0 errors/warnings. Rows: bronze/silver/gold sales and `gold_baseline` 244,920; `silver_promo_calendar`, `gold_promo_net_lift` 34,168; `gold_holiday_index` 42. Expectations: 0 rows dropped (promo calendar 4 rules, sales 2 rules). D1 v2 vs. truth (`src/uc/90_evidence_queries.sql`): WAPE 0.112, bias −3.3%; holiday weeks 0.110.
 - **E-0204 Row filter (workspace, 2026-11-16):** a colleague (second user) mapped to `B_NORTH` in `bottler_access`; `current_user()` returned their own email; `gold_promo_roi` → `B_NORTH` 16,561 only (`B_SOUTH` 17,348 hidden); `gold_sales_weekly` → `B_NORTH` 122,460 only (half of 244,920) — PASS.
 
@@ -43,7 +43,7 @@ Normal promos profitable by discount band (display-only / ≤15 / 15–25 / 25�
 | Log-log | 0.254 | +6.7% | 0.651 |
 | **LightGBM** (166 rounds) | **0.202** | +5.9% | **0.706** |
 
-Champion rule → `lift_lgbm` v1 `@champion`, `lift_loglog` v1 `@challenger` (registered in `serverless_stable_lsb_catalog.promo_copilot`). Top drivers (gain): discount 61%, retailer 10%, mechanic 9%, pack 8%, display 4%.
+Champion rule → `lift_lgbm` v1 `@champion`, `lift_loglog` v1 `@challenger`. Top drivers (gain): discount 61%, retailer 10%, mechanic 9%, pack 8%, display 4%.
 Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, median ROI −0.13, incremental profit −$1.29M on $13.0M trade spend · 20oz 45.6% · 6-pack minis 45.2% · 2L 39.0% · 12-pack 37.2% · water 24-pack 9.9% (synthetic).
 - **Status:** PASS — **VERIFIED**.
 
@@ -65,4 +65,4 @@ Actual ROI by pack (`90_evidence_queries.sql` #4): all promos 40.7% profitable, 
 
 ## Phase 07 — End-to-end (VERIFIED)
 - **E-0701 (workspace, 2026-11-13 3:30 PM PT):** hero = Classic Cola Regular 12-pack, 40% off, display + feature, 1 week, holiday (planted `losing_holiday`, 354 events). **Truth** (`truth_promo_roi`): 100% lose, median ROI −56%, median trade spend $796. `gold_promo_roi` (estimated from sales): 62% lose, median −4%. **Model + ROI** (endpoint, notebook formula, app inputs): lift ×5.5, ROI −22%, spend $731; holiday flag on: ×7.2–7.7, ROI −15% to −16%; measured lift ×6.7. **Genie:** worst brand + pack on holiday promos → Pure Spring Water 24pk; "Classic Cola 12-pack … holidays" first returned 0 (pack is stored as `12pk_can`); after adding column values to the instruction: 354 promos, 61.9% lost money, matches; benchmark run `01f1dfba171317cab40113a51f155338` 6/6. **App:** Laura's UI run with these inputs matched the expected lift (+451%), ROI (−22%) and spend; save shown in E-0501. **Limits:** sign right everywhere, loss size understated (−15…−22% vs. true −56%); app has no holiday input.
-- **E-0702 (workspace, 2026-11-16):** `src/uc/90_evidence_queries.sql` #5 on `gold_promo_roi`, three fiscal years (33,909 promos). Trade spend $13.05M (≈$4.3M a year); $7.42M (56.9%) on promos that lost money, rising from 50% (2024) to 60% (2025, 2026); net incremental profit −$1.29M (−$9.9 per $100); losers lost $3.18M, winners earned $1.89M. Generator truth (`truth_promo_roi`): −$1.98M on $13.49M, 62% on losers, so measured figures are conservative. Basis for D6.
+- **E-0702 (workspace, 2026-11-16):** `src/uc/90_evidence_queries.sql` #5 on `gold_promo_roi`, three fiscal years (33,909 promos). Trade spend $13.05M (≈$4.3M a year); $7.42M (56.9%) on promos that lost money, rising from 50% (2024) to 60% (2025, 2026); net incremental profit −$1.29M (−$9.9 per $100); losers lost $3.18M, winners earned $1.89M. Generator truth (`truth_promo_roi`): −$1.98M on $13.49M, 62% on losers, so measured figures are conservative. Query #6: trade spend is 11.0% of gross revenue ($119.1M), 6.2% on losers, −$0.17 per unit case (7.43M cases).

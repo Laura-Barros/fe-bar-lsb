@@ -35,6 +35,7 @@ Process: plan → build → test → record proof in `EVIDENCE.md` → update th
 | Q-001 | Detailed scoring rubric not published | Ask in #fe-specialization |
 | Q-004 | Repo over the 90K-character scorer total | Tier 1 trims done 11-16; ask whether going over drops or truncates files |
 | Q-005 | How the FE Bar is submitted | Ask FE Bar contact with Q-004 |
+| Q-006 | VP-level scorecards are not public | Confirm the RGM and CFO measures with the customer in discovery |
 
 ## AI tools used
 Laura built the workspace assets (pipeline, notebooks, tables, model, app, Genie space) with two AI assistants: Genie Code inside Databricks and Claude Code (via Isaac) from the terminal. Where they multiplied effort: Claude Code read the app logs and found six causes behind the 502 in one pass, ran each Genie benchmark, hero-chain and row-filter check against independent SQL and the generator's ground truth (which found the `12pk_can` bug and the understated loss), and kept evidence, decisions and deck consistent with the live objects. Laura made the calls that mattered (D1 v2 over v1, D5, the trade-offs in `DECISIONS.md`), and no AI output was marked `VERIFIED` without a check against truth or independent SQL.
@@ -56,3 +57,4 @@ Laura built the workspace assets (pipeline, notebooks, tables, model, app, Genie
 - **S014 (11-16, audit):** D5 approved; README run steps extended; app's single identity stated in E-0501; Phase 04 heading and D4 corrected (copy-back to Delta not built); colleague name removed.
 - **S015 (11-16, FE Bar feedback):** Industry and Customer Skills rated Below (Product Exceeds, Build + AI Mindset Meets). Added D6 (VP of RGM and CFO, assumed scorecards) and E-0702 (57% of $13.0M on promos that lost money); README reframed; deck rebuilt as 9 executive slides plus an appendix with the engineering detail.
 - **S016 (11-16, size):** Tier 1 trims: journal and test log condensed; `AGENTS.md` and `SYNTHETIC_DATA.md` folded into this file and the README; AI tools section added.
+- **S017 (11-17, FE Bar feedback, Industry/Customer exceed):** replaced assumed scorecards with public bottler bonus-plan metrics and RGM levers (sources in the README, each checked in the primary document; two sources that block automated access were left out), added the benchmark against the EY/POI study, per-case and share-of-revenue figures (E-0702, query #6) and a pilot-to-program roadmap.

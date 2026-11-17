@@ -39,3 +39,10 @@ SELECT COALESCE(CAST(c.fiscal_year AS STRING), 'all years') fiscal_year, COUNT(*
   ROUND(SUM(CASE WHEN r.roi <= 0 THEN r.incremental_profit ELSE 0 END), 0) loss_on_losing_promos
 FROM gold_promo_roi r JOIN silver_calendar c ON c.week_id = r.start_week
 GROUP BY ROLLUP (c.fiscal_year) ORDER BY c.fiscal_year NULLS LAST;
+
+-- 6. Trade spend vs. gross revenue and per unit case (D6, E-0702): the units bottlers report (NSR/uc, EBIT/uc)
+WITH s AS (SELECT SUM(unit_cases) cases, SUM(unit_cases * price_per_unit_case) gross_revenue FROM gold_sales_weekly),
+r AS (SELECT SUM(trade_spend) spend, SUM(CASE WHEN roi <= 0 THEN trade_spend ELSE 0 END) spend_losing, SUM(incremental_profit) net FROM gold_promo_roi)
+SELECT ROUND(s.cases) unit_cases, ROUND(s.gross_revenue) gross_revenue, ROUND(r.spend / s.gross_revenue, 3) spend_pct_revenue,
+  ROUND(r.spend_losing / s.gross_revenue, 3) losing_spend_pct_revenue, ROUND(r.spend / s.cases, 2) spend_per_case, ROUND(r.net / s.cases, 3) net_profit_per_case
+FROM s CROSS JOIN r;
