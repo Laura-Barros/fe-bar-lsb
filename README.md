@@ -19,20 +19,8 @@ RGM analysts build promo deal books by hand. They can't easily tell which promot
 ## Synthetic data
 Seeded (42) with known true effects, so every decision is scored against ground truth (`config.yaml`, `src/generation/`, `notebooks/01_generate_data.py`). **Scope:** 157 weeks from 2024-01-01, 2 bottlers, 60 stores (grocery, mass, club, convenience), 26 products (3 fictional brands × Regular/Zero × 4 packs, plus 2 water controls), about 245K store-product-weeks. **Built in:** trend and a brand shock, seasonality, 7 holidays, price sensitivity by pack, display and feature effects, promo fatigue, a 2-week forward-buying dip, same-brand cannibalization, a 6× lift cap, stock-outs and a store remodel. **Planted:** Classic Cola 12-pack at 40% off with display and feature on every July 4th and Thanksgiving (all lose money), plus 16 overlap cases. **Truth** (baseline, lift, dip, cannibalization, `truth_promo_roi`) sits in a separate Volume and is never used for training. **Tuning:** the first config gave 7.9% profitable promos; lower price sensitivity, halved COGS and 10–30% price cuts gave 35% (T-0101–0103).
 
-## From pilot to program
-Mapped to the revenue growth management levers bottlers publish (net sales revenue = volume × price × mix − discounts):
-1. **Now, promo spend:** predict ROI before a promotion runs, rank and drop the losers; one category, one bottler.
-2. **Next, terms and conditions:** make customer investment conditional on predicted payback; write approved plans back to the shared promotion and rebate platform (to confirm in discovery); track planned vs. actual.
-3. **Scale, pricing and mix:** reuse the price response for value-driven pricing and pack and channel mix; the per-bottler row filter fits a platform shared by many bottlers.
-
-## Public sources (checked 2026-11-17)
-- Coca-Cola Consolidated, 2026 proxy statement (SEC, filed 2026-03-23), Annual Bonus Plan FY2025: EBIT 40%, free cash flow 40%, revenue 20%.
-- Coca-Cola Europacific Partners, 2025 Annual Report and Form 20-F, remuneration report p.108: comparable operating profit 50%, revenue 30%, operating free cash flow 20%.
-- Coca-Cola İçecek, investor presentation (2026-06-01), "Disciplined Revenue Growth Management": net sales revenue = volume × price × mix − discounts; levers: pricing, mix, terms and conditions, promo spend; NSR and EBIT per unit case.
-- CONA Services (conaservices.com): "Pricing / Trade Promotion Management" lists promotion and rebates management and revenue growth management; "owned and governed by our participating Bottlers".
-- EY, Sequoya Analytics and the Promotion Optimization Institute, "Can smarter pricing and promotion reduce the emphasis on discounting?" (2016): 2,000+ US CPG promotion events; close to 20% of manufacturer revenue on trade promotion; nearly 70% of events lost money.
-
 ## Repo guide
+- Executive deck (kept outside the repo): scorecards, public sources (slide 17) and the pilot-to-program roadmap (slide 10).
 - `DECISIONS.md` — design decisions D1–D6, options rejected and trade-offs
 - `EVIDENCE.md` — run results, readable as text
 - `BUILD_LOG.md` — build rules, phases, test log, open issues, AI tools used, journal
