@@ -19,7 +19,21 @@ def get_db():
     port=int(os.environ.get("PGPORT","5432")), sslmode="require",
     options="-c search_path=promo_copilot -c app.bottler_id=" + os.environ.get("BOTTLER_ID","*"))
 
-db = get_db(); ws = get_ws()
+ws = get_ws()
+
+def live_db():
+  """Return a working Lakebase connection; reconnect if the cached one was closed (idle timeout, scale-to-zero, expired token)."""
+  conn = get_db()
+  try:
+    if conn.closed or conn.broken:
+      raise psycopg.OperationalError("closed")
+    conn.execute("SELECT 1"); conn.rollback()
+  except Exception:
+    get_db.clear()
+    conn = get_db()
+  return conn
+
+db = live_db()
 CAT, SCH = "serverless_stable_lsb_catalog", "promo_copilot"
 
 # Served champion model (lift_lgbm@champion, v1) and the constants logged with its MLflow run (serving_config.json)
@@ -116,6 +130,7 @@ if sc:
   st.caption(f"Lift from {MODEL_NAME} v{MODEL_VERSION} @champion via serving endpoint '{MODEL_ENDPOINT}'.")
   if st.button("Save to Lakebase"):
     try:
+      db = live_db()
       cur = db.cursor()
       cur.execute("INSERT INTO promo_scenario (bottler_id, retailer, name) VALUES (%s,%s,%s) RETURNING scenario_id",
         (sc["bottler"], sc["retailer"], f"{sc['prod']} {sc['discount']*100:.0f}% off"))
@@ -133,5 +148,10 @@ if sc:
       st.error(f"Could not save scenario: {e}")
 
 st.subheader("Saved scenarios")
-scenarios = pd.read_sql("SELECT scenario_id, bottler_id, retailer, name, status, version, created_at FROM promo_scenario ORDER BY created_at DESC LIMIT 20", db)
-st.dataframe(scenarios)
+try:
+  cur = live_db().cursor()
+  cur.execute("SELECT scenario_id, bottler_id, retailer, name, status, version, created_at FROM promo_scenario ORDER BY created_at DESC LIMIT 20")
+  scenarios = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+  st.dataframe(scenarios)
+except Exception as e:
+  st.error(f"Could not load saved scenarios: {e}")
